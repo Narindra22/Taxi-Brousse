@@ -1,0 +1,128 @@
+-- =========================================================
+-- TAXIBROUSSE MANAGER
+-- Création de la base de données SQLite
+-- =========================================================
+
+PRAGMA foreign_keys = ON;
+
+-- 1. Rôles
+CREATE TABLE IF NOT EXISTS roles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL UNIQUE,
+    description TEXT
+);
+
+-- 2. Utilisateurs de la partie privée
+CREATE TABLE IF NOT EXISTS utilisateurs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    prenom TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    mot_de_passe_hash TEXT NOT NULL,
+    role_id INTEGER NOT NULL,
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    cree_le TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (role_id) REFERENCES roles(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+-- 3. Voyageurs
+CREATE TABLE IF NOT EXISTS voyageurs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    prenom TEXT NOT NULL,
+    telephone TEXT NOT NULL,
+    email TEXT,
+    cree_le TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 4. Véhicules
+CREATE TABLE IF NOT EXISTS vehicules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    immatriculation TEXT NOT NULL UNIQUE,
+    marque TEXT,
+    modele TEXT,
+    capacite INTEGER NOT NULL CHECK (capacite > 0),
+    statut TEXT NOT NULL DEFAULT 'DISPONIBLE'
+        CHECK (statut IN ('DISPONIBLE', 'EN_MAINTENANCE', 'INACTIF'))
+);
+
+-- 5. Trajets
+CREATE TABLE IF NOT EXISTS trajets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ville_depart TEXT NOT NULL,
+    ville_arrivee TEXT NOT NULL,
+    distance_km REAL CHECK (distance_km IS NULL OR distance_km >= 0),
+    duree_estimee_minutes INTEGER
+        CHECK (duree_estimee_minutes IS NULL OR duree_estimee_minutes > 0),
+    tarif INTEGER NOT NULL CHECK (tarif >= 0),
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    CHECK (ville_depart <> ville_arrivee)
+);
+
+-- 6. Départs
+CREATE TABLE IF NOT EXISTS departs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    trajet_id INTEGER NOT NULL,
+    vehicule_id INTEGER NOT NULL,
+    date_heure_depart TEXT NOT NULL,
+    statut TEXT NOT NULL DEFAULT 'PROGRAMME'
+        CHECK (statut IN ('PROGRAMME', 'ANNULE', 'TERMINE')),
+    cree_le TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (trajet_id) REFERENCES trajets(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    FOREIGN KEY (vehicule_id) REFERENCES vehicules(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+-- 7. Réservations
+CREATE TABLE IF NOT EXISTS reservations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    voyageur_id INTEGER NOT NULL,
+    depart_id INTEGER NOT NULL,
+    utilisateur_id INTEGER NOT NULL,
+    nombre_places INTEGER NOT NULL DEFAULT 1 CHECK (nombre_places > 0),
+    montant_total INTEGER NOT NULL CHECK (montant_total >= 0),
+    statut TEXT NOT NULL DEFAULT 'EN_ATTENTE'
+        CHECK (statut IN ('EN_ATTENTE', 'CONFIRMEE', 'ANNULEE')),
+    cree_le TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (voyageur_id) REFERENCES voyageurs(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    FOREIGN KEY (depart_id) REFERENCES departs(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+);
+
+-- Index utiles pour les recherches fréquentes
+CREATE INDEX IF NOT EXISTS idx_utilisateurs_role
+    ON utilisateurs(role_id);
+
+CREATE INDEX IF NOT EXISTS idx_reservations_voyageur
+    ON reservations(voyageur_id);
+
+CREATE INDEX IF NOT EXISTS idx_reservations_depart
+    ON reservations(depart_id);
+
+CREATE INDEX IF NOT EXISTS idx_reservations_utilisateur
+    ON reservations(utilisateur_id);
+
+CREATE INDEX IF NOT EXISTS idx_departs_trajet_date
+    ON departs(trajet_id, date_heure_depart);
+
+CREATE INDEX IF NOT EXISTS idx_departs_vehicule_date
+    ON departs(vehicule_id, date_heure_depart);
+
+-- Rôles initiaux
+INSERT OR IGNORE INTO roles (nom, description) VALUES
+    ('UTILISATEUR', 'Gère les voyageurs et les réservations selon ses droits.'),
+    ('GESTIONNAIRE', 'Gère les véhicules, trajets, départs et réservations.'),
+    ('ADMINISTRATEUR', 'Gère les comptes utilisateurs et les rôles.');
+
+-- Fin du script

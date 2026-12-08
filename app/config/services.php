@@ -3,15 +3,13 @@
 // Configuration des vues
 Flight::set('flight.views.path', __DIR__ . '/../views');
 
-// Exemple d'enregistrement d'une connexion PDO (décommenter et adapter au besoin)
-/*
+// Connexion à la base SQLite du projet
 Flight::register('db', PDO::class, [
-    'mysql:host=127.0.0.1;dbname=flight_db;charset=utf8mb4',
-    'root',
-    '',
+    'sqlite:' . __DIR__ . '/../../database/taxibrousse_manager.db',
+    null,
+    null,
     [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]
 ]);
-*/
