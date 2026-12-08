@@ -1,0 +1,406 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace utilisateur — TAXIBROUSSE MANAGER</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent-orange': '#C85307',
+        'on-accent-orange': '#070707',
+        'accent-orange-container': '#FFEDE6',
+        'on-accent-orange-container': '#7B2F00',
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D5425',
+        'warning': '#B06000',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF7E0',
+        'on-warning-container': '#7A4100',
+        'light-primary': '#002540',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0C3B5E',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#00696C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0F7F7',
+        'light-on-secondary-container': '#004F51',
+        'light-tertiary': '#A14000',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCC',
+        'light-on-tertiary-container': '#571F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF9F6',
+        'light-on-background': '#1B1C1A',
+        'light-surface': '#FBF9F6',
+        'light-surface-dim': '#DBDAD7',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3F0',
+        'light-surface-container': '#EFEEEB',
+        'light-surface-container-high': '#EAE8E5',
+        'light-surface-container-highest': '#E4E2DF',
+        'light-on-surface': '#1B1C1A',
+        'light-surface-variant': '#DEE3EB',
+        'light-on-surface-variant': '#42474E',
+        'light-outline': '#72777F',
+        'light-outline-variant': '#C2C7CF',
+        'light-inverse-surface': '#30312F',
+        'light-inverse-on-surface': '#F2F0ED',
+        'light-inverse-primary': '#A4CAF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Barre de navigation privée -->
+    <header class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-light-primary-container">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
+          <a href="../consultation-publique/ConsultationPublique.html" class="flex items-center gap-2 text-light-on-primary shrink-0">
+            <span class="material-symbols-outlined text-headline-md text-light-inverse-primary" aria-hidden="true">directions_bus</span>
+            <span class="font-headline text-title-lg" data-design-text-token="title-lg">TAXIBROUSSE MANAGER</span>
+          </a>
+          <nav aria-label="Navigation privée utilisateur" class="hidden md:flex items-center gap-4">
+            <a href="../consultation-publique/ConsultationPublique.html" class="font-label text-label-lg text-light-inverse-primary hover:text-light-on-primary">Consultation publique</a>
+            <button type="button" data-tab-target="voyageurs" class="font-label text-label-lg text-light-on-primary border-b-2 border-light-inverse-primary py-1">Voyageurs</button>
+            <button type="button" data-tab-target="reservations" class="font-label text-label-lg text-light-inverse-primary hover:text-light-on-primary py-1">Réservations</button>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-2">
+            <span class="font-label text-label-lg text-light-on-primary">Nirina Rakotonirina</span>
+            <span data-component-id="badge-role" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+              <span data-design-text-token="label-sm">Utilisateur</span>
+            </span>
+          </div>
+          <a href="../connexion/Connexion.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:opacity-90">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+            <span>Déconnexion</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Onglets mobiles -->
+      <div class="md:hidden border-t border-light-primary-container px-4 py-2 flex items-center justify-between gap-2 bg-light-primary-container">
+        <div class="flex items-center gap-3">
+          <button type="button" data-tab-target="voyageurs" class="font-label text-label-sm text-light-on-primary underline">Voyageurs</button>
+          <button type="button" data-tab-target="reservations" class="font-label text-label-sm text-light-inverse-primary">Réservations</button>
+        </div>
+        <span class="font-label text-label-sm text-light-inverse-primary">Nirina R. (Utilisateur)</span>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- En-tête de page + bascule d'onglets -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 id="page-title" class="font-headline text-headline-lg-mobile sm:text-headline-lg text-light-primary" data-design-text-token="headline-lg">Gestion des voyageurs</h1>
+          <p id="page-subtitle" class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Ajoutez et consultez les voyageurs associés à vos réservations.</p>
+        </div>
+        <div class="inline-flex rounded-md bg-light-surface-container p-1 border border-light-outline-variant self-start">
+          <button type="button" data-tab-target="voyageurs" id="pill-voyageurs" class="px-4 py-1.5 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-sm">Voyageurs</button>
+          <button type="button" data-tab-target="reservations" id="pill-reservations" class="px-4 py-1.5 rounded text-light-on-surface-variant font-label text-label-lg hover:text-light-primary">Réservations</button>
+        </div>
+      </div>
+
+      <!-- SECTION 1 : VOYAGEURS -->
+      <section id="panel-voyageurs" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Formulaire d'ajout de voyageur -->
+        <div class="lg:col-span-4 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-sm">
+          <h2 class="font-title text-title-lg text-light-primary mb-4" data-design-text-token="title-lg">Ajouter un voyageur</h2>
+
+          <!-- Alerte succès -->
+          <div id="voyageur-success" role="status" class="hidden mb-4 flex items-start gap-2.5 rounded border border-success/30 bg-success-container px-3.5 py-2.5 text-on-success-container">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">check_circle</span>
+            <span class="font-body text-body-md">Le voyageur a été ajouté avec succès.</span>
+          </div>
+
+          <!-- Alerte erreur -->
+          <div id="voyageur-error" role="alert" class="hidden mb-4 flex items-start gap-2.5 rounded border border-light-error/30 bg-light-error-container px-3.5 py-2.5 text-light-on-error-container">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">error</span>
+            <span class="font-body text-body-md">Veuillez saisir un nom, un prénom et un numéro de téléphone valide.</span>
+          </div>
+
+          <form id="voyageur-form" class="flex flex-col gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg text-light-on-surface">Nom</span>
+              <input id="v-nom" type="text" placeholder="Ex. Rakotoarisoa" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 text-body-md focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg text-light-on-surface">Prénom</span>
+              <input id="v-prenom" type="text" placeholder="Ex. Hery" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 text-body-md focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg text-light-on-surface">Téléphone</span>
+              <input id="v-tel" type="tel" placeholder="034 12 345 67" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 text-body-md focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg text-light-on-surface">E-mail <span class="text-light-on-surface-variant font-normal">(facultatif)</span></span>
+              <input id="v-email" type="email" placeholder="hery.rakoto@moov.mg" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 text-body-md focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20">
+            </label>
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg hover:opacity-95">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+              <span>Ajouter le voyageur</span>
+            </button>
+          </form>
+
+          <div class="mt-4 pt-3 border-t border-light-surface-container-high flex flex-wrap gap-2">
+            <button type="button" id="demo-v-ok" class="px-2.5 py-1 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Tester succès</button>
+            <button type="button" id="demo-v-err" class="px-2.5 py-1 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Tester erreur</button>
+            <button type="button" id="demo-v-empty" class="px-2.5 py-1 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">État vide</button>
+          </div>
+        </div>
+
+        <!-- Tableau des voyageurs enregistrés -->
+        <div class="lg:col-span-8">
+          <div id="voyageurs-empty" class="hidden rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-8 text-center">
+            <span class="material-symbols-outlined text-display-lg text-light-secondary mb-2" aria-hidden="true">group_off</span>
+            <h3 class="font-title text-title-lg text-light-primary mb-1">Aucun voyageur enregistré</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant mb-4">Utilisez le formulaire ci-contre pour enregistrer votre premier voyageur.</p>
+            <button type="button" id="restore-voyageurs" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Réafficher la liste</button>
+          </div>
+
+          <div id="voyageurs-table-wrap" data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Nom et prénom</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Téléphone</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">E-mail</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="voyageurs-tbody" class="divide-y divide-light-surface-container-high">
+                <tr>
+                  <td class="px-4 py-3.5 text-body-md font-semibold text-light-primary">Rakotoarisoa Hery</td>
+                  <td class="px-4 py-3.5 font-mono text-mono-md text-light-on-surface tabular-nums">034 12 458 90</td>
+                  <td class="px-4 py-3.5 text-body-md text-light-on-surface-variant">hery.rakoto@moov.mg</td>
+                  <td class="px-4 py-3.5 text-right">
+                    <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container-low">Modifier</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3.5 text-body-md font-semibold text-light-primary">Rasoamalala Voahangy</td>
+                  <td class="px-4 py-3.5 font-mono text-mono-md text-light-on-surface tabular-nums">032 88 214 03</td>
+                  <td class="px-4 py-3.5 text-body-md text-light-on-surface-variant">voahangy.r@gmail.com</td>
+                  <td class="px-4 py-3.5 text-right">
+                    <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container-low">Modifier</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3.5 text-body-md font-semibold text-light-primary">Andriamihaja Tiana</td>
+                  <td class="px-4 py-3.5 font-mono text-mono-md text-light-on-surface tabular-nums">033 45 771 19</td>
+                  <td class="px-4 py-3.5 text-body-md text-light-on-surface-variant">—</td>
+                  <td class="px-4 py-3.5 text-right">
+                    <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container-low">Modifier</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3.5 text-body-md font-semibold text-light-primary">Randrianarivo Mamy</td>
+                  <td class="px-4 py-3.5 font-mono text-mono-md text-light-on-surface tabular-nums">034 67 902 41</td>
+                  <td class="px-4 py-3.5 text-body-md text-light-on-surface-variant">mamy.randria@blueline.mg</td>
+                  <td class="px-4 py-3.5 text-right">
+                    <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm hover:bg-light-surface-container-low">Modifier</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 : RÉSERVATIONS (masquée par défaut, affichée via l'onglet Réservations) -->
+      <section id="panel-reservations" class="hidden">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="font-body text-body-md text-light-on-surface-variant">Suivi de vos réservations en cours et passées.</p>
+          <a href="../consultation-publique/ConsultationPublique.html" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span>Nouvelle réservation</span>
+          </a>
+        </div>
+
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-sm">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Voyageur</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Trajet</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Départ</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant text-center">Places</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant text-right">Montant</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Statut</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-surface-container-high">
+              <tr>
+                <td class="px-4 py-3.5 text-body-md font-semibold text-light-primary">Rakotoarisoa Hery</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface">Antananarivo – Antsirabe</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface-variant tabular-nums">09/12/2026 à 06:30</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface text-center tabular-nums">2</td>
+                <td class="px-4 py-3.5 text-body-md font-semibold text-light-on-surface text-right tabular-nums">50 000 Ar</td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Confirmée</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3.5 text-body-md font-semibold text-light-primary">Rasoamalala Voahangy</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface">Antananarivo – Toamasina</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface-variant tabular-nums">10/12/2026 à 07:15</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface text-center tabular-nums">1</td>
+                <td class="px-4 py-3.5 text-body-md font-semibold text-light-on-surface text-right tabular-nums">45 000 Ar</td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent-orange-container text-on-accent-orange-container font-label text-label-sm">En attente</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3.5 text-body-md font-semibold text-light-primary">Andriamihaja Tiana</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface">Antsirabe – Fianarantsoa</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface-variant tabular-nums">02/12/2026 à 08:00</td>
+                <td class="px-4 py-3.5 text-body-md text-light-on-surface text-center tabular-nums">1</td>
+                <td class="px-4 py-3.5 text-body-md font-semibold text-light-on-surface text-right tabular-nums">35 000 Ar</td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Annulée</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const panelV = document.getElementById('panel-voyageurs');
+    const panelR = document.getElementById('panel-reservations');
+    const pageTitle = document.getElementById('page-title');
+    const pageSubtitle = document.getElementById('page-subtitle');
+    const pillV = document.getElementById('pill-voyageurs');
+    const pillR = document.getElementById('pill-reservations');
+
+    function switchTab(tab) {
+      const isV = tab === 'voyageurs';
+      panelV.classList.toggle('hidden', !isV);
+      panelR.classList.toggle('hidden', isV);
+      pageTitle.textContent = isV ? 'Gestion des voyageurs' : 'Gestion des réservations';
+      pageSubtitle.textContent = isV
+        ? 'Ajoutez et consultez les voyageurs associés à vos réservations.'
+        : 'Consultez la liste de vos réservations, le nombre de places, les montants et leur statut.';
+      pillV.className = isV
+        ? 'px-4 py-1.5 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-sm'
+        : 'px-4 py-1.5 rounded text-light-on-surface-variant font-label text-label-lg hover:text-light-primary';
+      pillR.className = !isV
+        ? 'px-4 py-1.5 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-sm'
+        : 'px-4 py-1.5 rounded text-light-on-surface-variant font-label text-label-lg hover:text-light-primary';
+    }
+
+    document.querySelectorAll('[data-tab-target]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab-target')));
+    });
+
+    const vSuccess = document.getElementById('voyageur-success');
+    const vError = document.getElementById('voyageur-error');
+    const vEmpty = document.getElementById('voyageurs-empty');
+    const vTable = document.getElementById('voyageurs-table-wrap');
+
+    document.getElementById('demo-v-ok').addEventListener('click', () => {
+      vError.classList.add('hidden');
+      vSuccess.classList.remove('hidden');
+    });
+    document.getElementById('demo-v-err').addEventListener('click', () => {
+      vSuccess.classList.add('hidden');
+      vError.classList.remove('hidden');
+    });
+    document.getElementById('demo-v-empty').addEventListener('click', () => {
+      vTable.classList.add('hidden');
+      vEmpty.classList.remove('hidden');
+    });
+    document.getElementById('restore-voyageurs').addEventListener('click', () => {
+      vEmpty.classList.add('hidden');
+      vTable.classList.remove('hidden');
+    });
+
+    document.getElementById('voyageur-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nom = document.getElementById('v-nom').value.trim();
+      const prenom = document.getElementById('v-prenom').value.trim();
+      const tel = document.getElementById('v-tel').value.trim();
+      if (!nom || !prenom || !tel) {
+        vSuccess.classList.add('hidden');
+        vError.classList.remove('hidden');
+        return;
+      }
+      vError.classList.add('hidden');
+      vSuccess.classList.remove('hidden');
+    });
+  </script>
+
+
+</body></html>
