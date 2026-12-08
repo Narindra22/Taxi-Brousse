@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core;
+
+use Flight;
+
+final class Auth
+{
+    public static function boot(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            return;
+        }
+
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        session_name('taxibrousse_session');
+        session_set_cookie_params([
+            'httponly' => true,
+            'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'samesite' => 'Lax',
+            'path' => '/',
+        ]);
+        session_start();
+    }
+
+    /** @return array{id:int, nom:string, prenom:string, email:string, role:string}|null */
+    public static function user(): ?array
+    {
+        $user = $_SESSION['user'] ?? null;
+
+        return is_array($user) ? $user : null;
+    }
+
+    public static function csrfToken(): string
+    {
+        if (!isset($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    public static function verifyCsrf(?string $token): bool
+    {
+        return is_string($token)
+            && isset($_SESSION['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
+    /** @param list<string> $roles */
+    public static function requireRoles(array $roles): bool
+    {
+        $user = self::user();
+        if ($user === null) {
+            Flight::redirect('/connexion');
+            return false;
+        }
+
+        if (!in_array($user['role'], $roles, true)) {
+            Flight::halt(403, 'Accès interdit. Votre rôle ne permet pas cette action.');
+            return false;
+        }
+
+        return true;
+    }
+}

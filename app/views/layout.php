@@ -8,6 +8,20 @@
 </head>
 <body>
     <main class="container">
+        <nav class="navigation" aria-label="Navigation principale">
+            <a href="/">Taxi-Brousse</a>
+            <?php $currentUser = \App\Core\Auth::user(); ?>
+            <?php if ($currentUser !== null): ?>
+                <span><?= htmlspecialchars($currentUser['prenom'] . ' ' . $currentUser['nom'] . ' — ' . $currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
+                <?php if ($currentUser['role'] === 'ADMINISTRATEUR'): ?><a href="/admin/utilisateurs">Comptes</a><?php endif; ?>
+                <form class="logout-form" action="/deconnexion" method="post">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Core\Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit">Déconnexion</button>
+                </form>
+            <?php else: ?>
+                <a href="/connexion">Connexion</a>
+            <?php endif; ?>
+        </nav>
         <?= $body_content ?? '' ?>
     </main>
     <script src="/assets/js/app.js"></script>

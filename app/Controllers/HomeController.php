@@ -3,12 +3,17 @@
 namespace App\Controllers;
 
 use App\Models\Voyageur;
+use App\Core\Auth;
 use Flight;
 
 class HomeController
 {
     public static function index(): void
     {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+            return;
+        }
+
         $voyageurModel = new Voyageur(Flight::db());
         $voyageurs = $voyageurModel->all();
 
@@ -16,12 +21,21 @@ class HomeController
             'voyageurs' => $voyageurs,
             'errors' => [],
             'old' => [],
+            'csrfToken' => Auth::csrfToken(),
         ], 'body_content');
         Flight::render('layout', ['title' => 'Voyageurs - Taxi-Brousse Manager']);
     }
 
     public static function store(): void
     {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
         $nom = trim((string) Flight::request()->data->nom);
         $prenom = trim((string) Flight::request()->data->prenom);
         $telephone = trim((string) Flight::request()->data->telephone);
@@ -47,6 +61,7 @@ class HomeController
                 'voyageurs' => (new Voyageur(Flight::db()))->all(),
                 'errors' => $errors,
                 'old' => $old,
+                'csrfToken' => Auth::csrfToken(),
             ], 'body_content');
             Flight::render('layout', ['title' => 'Voyageurs - Taxi-Brousse Manager']);
             return;

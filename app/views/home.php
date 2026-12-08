@@ -8,6 +8,7 @@
 <section aria-labelledby="form-title">
     <h2 id="form-title">Ajouter un voyageur</h2>
     <form action="/voyageurs" method="post">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
         <label for="nom">Nom</label>
         <input id="nom" name="nom" required maxlength="100" value="<?= htmlspecialchars($old['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
         <?php if (isset($errors['nom'])): ?><p class="error"><?= htmlspecialchars($errors['nom'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
