@@ -8,7 +8,7 @@
     <p>Aucun voyageur n'est enregistré. Ajoutez-en un avant de créer une réservation.</p>
 <?php endif; ?>
 <?php if ($departs === []): ?>
-    <p>Aucun départ futur programmé avec des places disponibles.</p>
+    <p>Aucun départ programmé avec des places disponibles.</p>
 <?php endif; ?>
 
 <form action="/reservations/nouvelle" method="post" data-loading>

@@ -15,6 +15,36 @@ class Reservation
     {
     }
 
+    /** @return array<int, array<string, mixed>> */
+    public function departsDisponibles(): array
+    {
+        $statement = $this->db->query(
+            $this->bookableDeparturesSql() . '
+             AND v.capacite > COALESCE((
+                 SELECT SUM(r.nombre_places)
+                 FROM reservations r
+                 WHERE r.depart_id = d.id
+                   AND r.statut IN (\'EN_ATTENTE\', \'CONFIRMEE\')
+             ), 0)
+             ORDER BY d.date_heure_depart, d.id'
+        );
+
+        return $statement->fetchAll();
+    }
+
+    /** @return array<string, mixed>|false */
+    public function departDisponible(int $departId): array|false
+    {
+        $statement = $this->db->prepare(
+            $this->bookableDeparturesSql() . '
+             AND d.id = :depart_id
+             ORDER BY d.date_heure_depart, d.id'
+        );
+        $statement->execute(['depart_id' => $departId]);
+
+        return $statement->fetch();
+    }
+
     /**
      * Returns the number of seats currently available, or null if the departure
      * does not exist or cannot be booked. Use this for display only; the final
@@ -141,5 +171,23 @@ class Reservation
         $statement->execute(['depart_id' => $departId]);
 
         return (int) $statement->fetchColumn();
+    }
+
+    private function bookableDeparturesSql(): string
+    {
+        return "SELECT d.id, d.date_heure_depart, t.ville_depart, t.ville_arrivee,
+                       t.tarif, v.immatriculation, v.marque, v.modele,
+                       v.capacite - COALESCE((
+                           SELECT SUM(r.nombre_places)
+                           FROM reservations r
+                           WHERE r.depart_id = d.id
+                             AND r.statut IN ('EN_ATTENTE', 'CONFIRMEE')
+                       ), 0) AS places_disponibles
+                FROM departs d
+                JOIN trajets t ON t.id = d.trajet_id
+                JOIN vehicules v ON v.id = d.vehicule_id
+                WHERE d.statut = 'PROGRAMME'
+                  AND t.actif = 1
+                  AND v.statut = 'DISPONIBLE'";
     }
 }

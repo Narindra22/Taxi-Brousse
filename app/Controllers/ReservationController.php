@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Models\Reservation;
+use App\Models\Voyageur;
 use Flight;
 
 class ReservationController
@@ -44,21 +45,28 @@ class ReservationController
             return;
         }
 
-        $reservationId = $model->create(
+        $tarifUnitaire = (int) $depart['tarif'];
+        $montantTotal = $tarifUnitaire * $nombrePlaces;
+        $result = $model->createIfSeatsAvailable(
             $voyageurId,
             $departId,
             $user['id'],
-            $nombrePlaces
+            $nombrePlaces,
+            $montantTotal
         );
-        if ($reservationId === false) {
-            $errors['depart_id'] = 'Ce départ n’a plus assez de places ou n’est plus réservable.';
+        if ($result['status'] !== 'created') {
+            if ($result['status'] === 'not_enough_seats') {
+                $errors['nombre_places'] = 'Il ne reste que ' . $result['available_seats'] . ' place(s) pour ce départ.';
+            } else {
+                $errors['depart_id'] = 'Ce départ n’est plus réservable.';
+            }
             self::renderForm($values, $errors);
             return;
         }
 
         $_SESSION['flash'] = [
             'type' => 'success',
-            'message' => 'La réservation a été enregistrée pour ' . number_format((int) $depart['tarif'] * $nombrePlaces, 0, ',', ' ') . ' Ar.',
+            'message' => 'La réservation a été enregistrée pour ' . number_format($montantTotal, 0, ',', ' ') . ' Ar.',
         ];
         Flight::redirect('/reservations/nouvelle');
     }
@@ -84,7 +92,7 @@ class ReservationController
         $errors = [];
 
         $voyageurId = filter_var($values['voyageur_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($voyageurId === false || !$model->voyageurExiste($voyageurId)) {
+        if ($voyageurId === false || (new Voyageur(Flight::db()))->find($voyageurId) === false) {
             $errors['voyageur_id'] = 'Sélectionnez un voyageur existant.';
             $voyageurId = 0;
         }
@@ -94,6 +102,15 @@ class ReservationController
         if ($depart === false) {
             $errors['depart_id'] = 'Sélectionnez un départ programmé et disponible.';
             $departId = 0;
+        } else {
+            $availableSeats = $model->availableSeats($departId);
+            if ($availableSeats === null) {
+                $errors['depart_id'] = 'Sélectionnez un départ programmé et disponible.';
+                $depart = false;
+                $departId = 0;
+            } else {
+                $depart['places_disponibles'] = $availableSeats;
+            }
         }
 
         $nombrePlaces = filter_var($values['nombre_places'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -102,6 +119,14 @@ class ReservationController
             $nombrePlaces = 0;
         } elseif ($depart !== false && $nombrePlaces > (int) $depart['places_disponibles']) {
             $errors['nombre_places'] = 'Il ne reste que ' . (int) $depart['places_disponibles'] . ' place(s) pour ce départ.';
+        }
+        if (
+            $depart !== false
+            && $nombrePlaces > 0
+            && (int) $depart['tarif'] > 0
+            && $nombrePlaces > intdiv(PHP_INT_MAX, (int) $depart['tarif'])
+        ) {
+            $errors['nombre_places'] = 'Le montant total dépasse la valeur maximale autorisée.';
         }
 
         return [$values, $errors, $voyageurId, $departId, $nombrePlaces, $depart];
@@ -125,7 +150,7 @@ class ReservationController
         Flight::render('reservation_form', [
             'values' => $values,
             'errors' => $errors,
-            'voyageurs' => $model->voyageurs(),
+            'voyageurs' => (new Voyageur(Flight::db()))->all(),
             'departs' => $model->departsDisponibles(),
             'csrfToken' => Auth::csrfToken(),
             'flash' => $flash,
