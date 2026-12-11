@@ -6,6 +6,7 @@ use App\Controllers\VoyageurController;
 use App\Controllers\TrajetController;
 use App\Controllers\DepartController;
 use App\Controllers\VehiculeController;
+use App\Controllers\ReservationController;
 
 Flight::route('GET /', [HomeController::class, 'index']);
 Flight::route('GET /voyageurs', [VoyageurController::class, 'index']);
@@ -24,6 +25,8 @@ Flight::route('GET /departs/nouveau', [DepartController::class, 'createForm']);
 Flight::route('POST /departs/nouveau', [DepartController::class, 'store']);
 Flight::route('GET /departs/@id/modifier', [DepartController::class, 'editForm']);
 Flight::route('POST /departs/@id/modifier', [DepartController::class, 'update']);
+Flight::route('GET /reservations/nouvelle', [ReservationController::class, 'createForm']);
+Flight::route('POST /reservations/nouvelle', [ReservationController::class, 'store']);
 Flight::route('GET /vehicules', [VehiculeController::class, 'index']);
 Flight::route('GET /vehicules/nouveau', [VehiculeController::class, 'createForm']);
 Flight::route('POST /vehicules/nouveau', [VehiculeController::class, 'store']);
