@@ -1,3 +1,3 @@
-<h1>Voyageur introuvable</h1>
-<p>Le voyageur demandé n’existe pas ou a été supprimé.</p>
-<p><a href="/voyageurs">Retour à la liste</a></p>
+<h1>Page introuvable</h1>
+<p>La ressource demandée n’existe pas ou a été supprimée.</p>
+<p><a href="/">Retour à l’accueil</a></p>

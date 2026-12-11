@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Models\Depart;
+use DateTimeImmutable;
+use Flight;
+
+class DepartController
+{
+    private const MANAGER_ROLES = ['GESTIONNAIRE', 'ADMINISTRATEUR'];
+    private const STATUSES = ['PROGRAMME', 'ANNULE', 'TERMINE'];
+
+    public static function createForm(): void
+    {
+        if (!Auth::requireRoles(self::MANAGER_ROLES)) {
+            return;
+        }
+
+        self::renderForm(self::emptyValues(), [], null);
+    }
+
+    public static function store(): void
+    {
+        if (!Auth::requireRoles(self::MANAGER_ROLES) || !self::validCsrf()) {
+            return;
+        }
+
+        $model = new Depart(Flight::db());
+        [$values, $errors, $data] = self::validatedInput($model);
+        if ($errors !== []) {
+            self::renderForm($values, $errors, null);
+            return;
+        }
+
+        $departId = $model->create(
+            $data['trajet_id'],
+            $data['vehicule_id'],
+            $data['date_heure_depart'],
+            $data['statut']
+        );
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été créé.'];
+        Flight::redirect('/departs/' . $departId . '/modifier');
+    }
+
+    public static function editForm(string $id): void
+    {
+        if (!Auth::requireRoles(self::MANAGER_ROLES)) {
+            return;
+        }
+
+        $model = new Depart(Flight::db());
+        $depart = $model->find(self::validId($id));
+        if ($depart === false) {
+            self::notFound();
+            return;
+        }
+
+        self::renderForm(self::formValues($depart), [], (int) $depart['id']);
+    }
+
+    public static function update(string $id): void
+    {
+        if (!Auth::requireRoles(self::MANAGER_ROLES) || !self::validCsrf()) {
+            return;
+        }
+
+        $departId = self::validId($id);
+        $model = new Depart(Flight::db());
+        $depart = $model->find($departId);
+        if ($depart === false) {
+            self::notFound();
+            return;
+        }
+
+        [$values, $errors, $data] = self::validatedInput(
+            $model,
+            (int) $depart['vehicule_id'],
+            (int) $depart['trajet_id'],
+            $departId
+        );
+        if ($errors !== []) {
+            self::renderForm($values, $errors, $departId, (int) $depart['trajet_id'], (int) $depart['vehicule_id']);
+            return;
+        }
+
+        $model->update(
+            $departId,
+            $data['trajet_id'],
+            $data['vehicule_id'],
+            $data['date_heure_depart'],
+            $data['statut']
+        );
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été modifié.'];
+        Flight::redirect('/departs/' . $departId . '/modifier');
+    }
+
+    /** @return array{trajet_id:string,vehicule_id:string,date_heure_depart:string,statut:string} */
+    private static function emptyValues(): array
+    {
+        return ['trajet_id' => '', 'vehicule_id' => '', 'date_heure_depart' => '', 'statut' => 'PROGRAMME'];
+    }
+
+    /** @param array<string, mixed> $depart
+     *  @return array{trajet_id:string,vehicule_id:string,date_heure_depart:string,statut:string}
+     */
+    private static function formValues(array $depart): array
+    {
+        return [
+            'trajet_id' => (string) $depart['trajet_id'],
+            'vehicule_id' => (string) $depart['vehicule_id'],
+            'date_heure_depart' => str_replace(' ', 'T', substr((string) $depart['date_heure_depart'], 0, 16)),
+            'statut' => (string) $depart['statut'],
+        ];
+    }
+
+    /**
+     * @return array{
+     *   0: array{trajet_id:string,vehicule_id:string,date_heure_depart:string,statut:string},
+     *   1: array<string,string>,
+     *   2: array{trajet_id:int,vehicule_id:int,date_heure_depart:string,statut:string}
+     * }
+     */
+    private static function validatedInput(
+        Depart $model,
+        ?int $currentVehiculeId = null,
+        ?int $currentTrajetId = null,
+        ?int $currentDepartId = null
+    ): array
+    {
+        $request = Flight::request()->data;
+        $values = [
+            'trajet_id' => trim((string) ($request->trajet_id ?? '')),
+            'vehicule_id' => trim((string) ($request->vehicule_id ?? '')),
+            'date_heure_depart' => trim((string) ($request->date_heure_depart ?? '')),
+            'statut' => trim((string) ($request->statut ?? '')),
+        ];
+        $errors = [];
+
+        $trajetId = filter_var($values['trajet_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($trajetId === false || !$model->canUseTrajet($trajetId, $currentTrajetId)) {
+            $errors['trajet_id'] = 'Sélectionnez un trajet existant et actif.';
+            $trajetId = 0;
+        }
+
+        $vehiculeId = filter_var($values['vehicule_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($vehiculeId === false || !$model->canUseVehicule($vehiculeId, $currentVehiculeId)) {
+            $errors['vehicule_id'] = 'Sélectionnez un véhicule disponible.';
+            $vehiculeId = 0;
+        }
+
+        $dateTime = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $values['date_heure_depart']);
+        $dateErrors = DateTimeImmutable::getLastErrors();
+        if (
+            $dateTime === false
+            || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
+            || $dateTime->format('Y-m-d\TH:i') !== $values['date_heure_depart']
+        ) {
+            $errors['date_heure_depart'] = 'Saisissez une date et une heure de départ valides.';
+        } elseif (
+            $vehiculeId > 0
+            && !$model->isVehicleFreeAt($vehiculeId, $values['date_heure_depart'], $currentDepartId)
+        ) {
+            $errors['vehicule_id'] = 'Ce véhicule est déjà affecté à un autre départ à cette date et heure.';
+        }
+
+        if (!in_array($values['statut'], self::STATUSES, true)) {
+            $errors['statut'] = 'Sélectionnez un statut valide.';
+        }
+
+        return [$values, $errors, [
+            'trajet_id' => $trajetId,
+            'vehicule_id' => $vehiculeId,
+            'date_heure_depart' => $values['date_heure_depart'],
+            'statut' => $values['statut'],
+        ]];
+    }
+
+    /** @param array<string, string> $values @param array<string, string> $errors */
+    private static function renderForm(
+        array $values,
+        array $errors,
+        ?int $departId,
+        ?int $currentTrajetId = null,
+        ?int $currentVehiculeId = null
+    ): void {
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+        $model = new Depart(Flight::db());
+        Flight::render('depart_form', [
+            'values' => $values,
+            'errors' => $errors,
+            'departId' => $departId,
+            'trajets' => $model->trajetsForForm($currentTrajetId),
+            'vehicules' => $model->vehiculesForForm($currentVehiculeId),
+            'statuses' => self::STATUSES,
+            'csrfToken' => Auth::csrfToken(),
+            'flash' => $flash,
+        ], 'body_content');
+        Flight::render('layout', [
+            'title' => ($departId === null ? 'Nouveau départ' : 'Modifier le départ') . ' - Taxi-Brousse Manager',
+        ]);
+    }
+
+    private static function validCsrf(): bool
+    {
+        if (Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            return true;
+        }
+
+        Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+        return false;
+    }
+
+    private static function validId(string $id): int
+    {
+        $validated = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $validated === false ? 0 : $validated;
+    }
+
+    private static function notFound(): void
+    {
+        Flight::response()->status(404);
+        Flight::render('not_found', [], 'body_content');
+        Flight::render('layout', ['title' => 'Page introuvable - Taxi-Brousse Manager']);
+    }
+}

@@ -12,6 +12,26 @@ class TrajetController
 {
     private const MANAGER_ROLES = ['GESTIONNAIRE', 'ADMINISTRATEUR'];
 
+    public static function index(): void
+    {
+        Flight::render('trajets', [
+            'trajets' => (new Trajet(Flight::db()))->all(),
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Trajets - Taxi-Brousse Manager']);
+    }
+
+    public static function show(string $id): void
+    {
+        $trajet = (new Trajet(Flight::db()))->findWithDeparts(self::validId($id));
+        if ($trajet === false) {
+            self::notFound();
+            return;
+        }
+
+        Flight::render('trajet_show', $trajet, 'body_content');
+        Flight::render('layout', ['title' => 'Fiche trajet - Taxi-Brousse Manager']);
+    }
+
     public static function createForm(): void
     {
         if (!Auth::requireRoles(self::MANAGER_ROLES)) {

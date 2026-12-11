@@ -10,13 +10,14 @@
     <main class="container">
         <nav class="navigation" aria-label="Navigation principale">
             <a href="/">Taxi-Brousse</a>
+            <a href="/trajets">Trajets</a>
             <?php $currentUser = \App\Core\Auth::user(); ?>
             <?php if ($currentUser !== null): ?>
-                <a href="/trajets">Trajets</a>
                 <a href="/voyageurs">Voyageurs</a>
                 <span><?= htmlspecialchars($currentUser['prenom'] . ' ' . $currentUser['nom'] . ' — ' . $currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/vehicules">Véhicules</a><?php endif; ?>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/trajets/nouveau">Nouveau trajet</a><?php endif; ?>
+                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/departs/nouveau">Nouveau départ</a><?php endif; ?>
                 <?php if ($currentUser['role'] === 'ADMINISTRATEUR'): ?><a href="/admin/utilisateurs">Comptes</a><?php endif; ?>
                 <form class="logout-form" action="/deconnexion" method="post" data-loading>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Core\Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
