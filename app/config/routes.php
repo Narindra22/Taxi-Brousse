@@ -4,6 +4,7 @@ use App\Controllers\HomeController;
 use App\Controllers\AuthController;
 use App\Controllers\VoyageurController;
 use App\Controllers\TrajetController;
+use App\Controllers\DepartController;
 
 Flight::route('GET /', [HomeController::class, 'index']);
 Flight::route('GET /voyageurs', [VoyageurController::class, 'index']);
@@ -16,6 +17,10 @@ Flight::route('GET /trajets/nouveau', [TrajetController::class, 'createForm']);
 Flight::route('POST /trajets/nouveau', [TrajetController::class, 'store']);
 Flight::route('GET /trajets/@id/modifier', [TrajetController::class, 'editForm']);
 Flight::route('POST /trajets/@id/modifier', [TrajetController::class, 'update']);
+Flight::route('GET /departs/nouveau', [DepartController::class, 'createForm']);
+Flight::route('POST /departs/nouveau', [DepartController::class, 'store']);
+Flight::route('GET /departs/@id/modifier', [DepartController::class, 'editForm']);
+Flight::route('POST /departs/@id/modifier', [DepartController::class, 'update']);
 Flight::route('GET /connexion', [AuthController::class, 'loginForm']);
 Flight::route('POST /connexion', [AuthController::class, 'login']);
 Flight::route('POST /deconnexion', [AuthController::class, 'logout']);
