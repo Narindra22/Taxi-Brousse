@@ -65,6 +65,7 @@ input {
     border-radius: 6px;
     font: inherit;
 }
+input[type="checkbox"] { width: auto; }
 input:focus, select:focus { outline: 2px solid var(--secondary); outline-offset: 1px; }
 select {
     width: 100%;
