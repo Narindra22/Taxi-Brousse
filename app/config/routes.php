@@ -2,9 +2,12 @@
 
 use App\Controllers\HomeController;
 use App\Controllers\AuthController;
+use App\Controllers\TrajetController;
 use App\Controllers\VoyageurController;
 
 Flight::route('GET /', [HomeController::class, 'index']);
+Flight::route('GET /trajets', [TrajetController::class, 'index']);
+Flight::route('GET /trajets/@id', [TrajetController::class, 'show']);
 Flight::route('GET /voyageurs', [VoyageurController::class, 'index']);
 Flight::route('POST /voyageurs', [VoyageurController::class, 'store']);
 Flight::route('GET /voyageurs/@id/modifier', [VoyageurController::class, 'editForm']);
