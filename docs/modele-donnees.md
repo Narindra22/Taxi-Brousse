@@ -120,3 +120,20 @@ Un départ est une occurrence datée d'un trajet, assurée par un véhicule. Un 
 | `cree_le` | Horodatage automatique | Date de création de l'enregistrement. |
 
 Les clés étrangères du départ utilisent `ON UPDATE CASCADE` et `ON DELETE RESTRICT` : une mise à jour de clé est propagée, mais un trajet ou véhicule référencé par un départ ne peut pas être supprimé. Des index sur `(trajet_id, date_heure_depart)` et `(vehicule_id, date_heure_depart)` accélèrent les recherches par trajet/date et véhicule/date. La capacité du véhicule et les places restantes doivent être vérifiées par la logique applicative lors de la création ou confirmation d'une réservation ; le schéma actuel ne contient pas de contrainte SQL qui calcule ces places.
+
+## Réservations
+
+Une réservation associe un voyageur à un départ et conserve l'identifiant du compte qui l'a enregistrée. Elle porte sur un nombre de places et un montant total.
+
+| Champ | Règle | Description |
+|---|---|---|
+| `id` | Clé primaire auto-incrémentée | Identifiant de la réservation. |
+| `voyageur_id` | Obligatoire, clé étrangère vers `voyageurs.id` | Voyageur concerné. |
+| `depart_id` | Obligatoire, clé étrangère vers `departs.id` | Départ réservé. |
+| `utilisateur_id` | Obligatoire, clé étrangère vers `utilisateurs.id` | Compte qui a enregistré la réservation. |
+| `nombre_places` | Entier strictement positif ; vaut 1 par défaut | Nombre de places demandées. La disponibilité doit être contrôlée par la logique applicative en tenant compte de la capacité et des réservations non annulées. |
+| `montant_total` | Entier positif ou nul | Montant total de la réservation, en ariary. Le schéma ne stocke pas séparément le tarif unitaire appliqué. |
+| `statut` | `EN_ATTENTE`, `CONFIRMEE` ou `ANNULEE` ; `EN_ATTENTE` par défaut | État de la réservation. |
+| `cree_le` | Horodatage automatique | Date de création de la réservation. |
+
+Les trois clés étrangères utilisent `ON UPDATE CASCADE` et `ON DELETE RESTRICT`. Une réservation garde donc ses références au voyageur, au départ et au compte qui l'a enregistrée ; ces enregistrements référencés ne peuvent pas être supprimés tant que la réservation existe. Les index `idx_reservations_voyageur`, `idx_reservations_depart` et `idx_reservations_utilisateur` accélèrent les recherches par chacune de ces relations. Le montant total est conservé dans la réservation, mais le tarif par place n'est pas figé dans une colonne distincte : si le tarif du trajet change, l'application devra définir explicitement comment préserver le montant historique.
