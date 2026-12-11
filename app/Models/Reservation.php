@@ -4,116 +4,142 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use InvalidArgumentException;
 use PDO;
+use Throwable;
 
+/** Data access and atomic capacity checks for reservations. */
 class Reservation
 {
     public function __construct(private PDO $db)
     {
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function voyageurs(): array
+    /**
+     * Returns the number of seats currently available, or null if the departure
+     * does not exist or cannot be booked. Use this for display only; the final
+     * check must happen in createIfSeatsAvailable().
+     */
+    public function availableSeats(int $departId): ?int
     {
-        $statement = $this->db->query(
-            'SELECT id, nom, prenom, telephone
-             FROM voyageurs
-             ORDER BY nom, prenom, id'
-        );
+        $departure = $this->findBookableDeparture($departId);
+        if ($departure === false) {
+            return null;
+        }
 
-        return $statement->fetchAll();
+        $reserved = $this->reservedSeats($departId);
+
+        return max(0, (int) $departure['capacite'] - $reserved);
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function departsDisponibles(): array
-    {
-        $statement = $this->db->query(
-            $this->availableDeparturesSql() . '
-             ORDER BY d.date_heure_depart, d.id'
-        );
-
-        return $statement->fetchAll();
-    }
-
-    /** @return array<string, mixed>|false */
-    public function departDisponible(int $id): array|false
-    {
-        $statement = $this->db->prepare(
-            $this->availableDeparturesSql() . '
-             AND d.id = :id
-             ORDER BY d.date_heure_depart, d.id'
-        );
-        $statement->execute(['id' => $id]);
-
-        return $statement->fetch();
-    }
-
-    public function voyageurExiste(int $id): bool
-    {
-        $statement = $this->db->prepare('SELECT 1 FROM voyageurs WHERE id = :id');
-        $statement->execute(['id' => $id]);
-
-        return $statement->fetchColumn() !== false;
-    }
-
-    public function create(
+    /**
+     * Creates a reservation only if the departure is still bookable and has
+     * enough seats. BEGIN IMMEDIATE serializes competing SQLite writers so two
+     * requests cannot both claim the same remaining seats.
+     *
+     * @return array{status:'created'|'departure_unavailable'|'not_enough_seats', reservation_id:?int, available_seats:int}
+     */
+    public function createIfSeatsAvailable(
         int $voyageurId,
         int $departId,
         int $utilisateurId,
-        int $nombrePlaces
-    ): int|false {
-        $statement = $this->db->prepare(
-            "INSERT INTO reservations
-                (voyageur_id, depart_id, utilisateur_id, nombre_places, montant_total, statut)
-             SELECT vo.id, d.id, :utilisateur_id, :places_amount,
-                    t.tarif * :places_total, 'EN_ATTENTE'
-             FROM voyageurs vo
-             JOIN departs d ON d.id = :depart_id
-             JOIN trajets t ON t.id = d.trajet_id
-             JOIN vehicules v ON v.id = d.vehicule_id
-             WHERE vo.id = :voyageur_id
-               AND d.statut = 'PROGRAMME'
-               AND t.actif = 1
-               AND v.statut = 'DISPONIBLE'
-               AND datetime(replace(d.date_heure_depart, 'T', ' ')) > datetime('now')
-               AND COALESCE((
-                    SELECT SUM(r.nombre_places)
-                    FROM reservations r
-                    WHERE r.depart_id = d.id AND r.statut <> 'ANNULEE'
-               ), 0) + :places_check <= v.capacite"
-        );
-        $statement->execute([
-            'utilisateur_id' => $utilisateurId,
-            'places_amount' => $nombrePlaces,
-            'places_total' => $nombrePlaces,
-            'depart_id' => $departId,
-            'voyageur_id' => $voyageurId,
-            'places_check' => $nombrePlaces,
-        ]);
+        int $nombrePlaces,
+        int $montantTotal
+    ): array {
+        if ($nombrePlaces < 1) {
+            throw new InvalidArgumentException('Le nombre de places doit être supérieur à zéro.');
+        }
+        if ($montantTotal < 0) {
+            throw new InvalidArgumentException('Le montant total ne peut pas être négatif.');
+        }
 
-        return $statement->rowCount() > 0 ? (int) $this->db->lastInsertId() : false;
+        $this->db->exec('BEGIN IMMEDIATE');
+        $transactionOpen = true;
+
+        try {
+            $departure = $this->findBookableDeparture($departId);
+            if ($departure === false) {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+
+                return [
+                    'status' => 'departure_unavailable',
+                    'reservation_id' => null,
+                    'available_seats' => 0,
+                ];
+            }
+
+            $availableSeats = max(0, (int) $departure['capacite'] - $this->reservedSeats($departId));
+            if ($nombrePlaces > $availableSeats) {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+
+                return [
+                    'status' => 'not_enough_seats',
+                    'reservation_id' => null,
+                    'available_seats' => $availableSeats,
+                ];
+            }
+
+            $statement = $this->db->prepare(
+                "INSERT INTO reservations
+                    (voyageur_id, depart_id, utilisateur_id, nombre_places, montant_total, statut)
+                 VALUES (:voyageur_id, :depart_id, :utilisateur_id, :nombre_places, :montant_total, 'EN_ATTENTE')"
+            );
+            $statement->execute([
+                'voyageur_id' => $voyageurId,
+                'depart_id' => $departId,
+                'utilisateur_id' => $utilisateurId,
+                'nombre_places' => $nombrePlaces,
+                'montant_total' => $montantTotal,
+            ]);
+            $reservationId = (int) $this->db->lastInsertId();
+            $this->db->exec('COMMIT');
+            $transactionOpen = false;
+
+            return [
+                'status' => 'created',
+                'reservation_id' => $reservationId,
+                'available_seats' => $availableSeats - $nombrePlaces,
+            ];
+        } catch (Throwable $exception) {
+            if ($transactionOpen) {
+                $this->db->exec('ROLLBACK');
+            }
+
+            throw $exception;
+        }
     }
 
-    private function availableDeparturesSql(): string
+    /** @return array{capacite:int}|false */
+    private function findBookableDeparture(int $departId): array|false
     {
-        return "SELECT d.id, d.date_heure_depart, t.ville_depart, t.ville_arrivee,
-                       t.tarif, v.immatriculation, v.marque, v.modele,
-                       v.capacite - COALESCE((
-                           SELECT SUM(r.nombre_places)
-                           FROM reservations r
-                           WHERE r.depart_id = d.id AND r.statut <> 'ANNULEE'
-                       ), 0) AS places_disponibles
-                FROM departs d
-                JOIN trajets t ON t.id = d.trajet_id
-                JOIN vehicules v ON v.id = d.vehicule_id
-                WHERE d.statut = 'PROGRAMME'
-                  AND t.actif = 1
-                  AND v.statut = 'DISPONIBLE'
-                  AND datetime(replace(d.date_heure_depart, 'T', ' ')) > datetime('now')
-                  AND v.capacite > COALESCE((
-                      SELECT SUM(r.nombre_places)
-                      FROM reservations r
-                      WHERE r.depart_id = d.id AND r.statut <> 'ANNULEE'
-                  ), 0)";
+        $statement = $this->db->prepare(
+            "SELECT v.capacite
+             FROM departs d
+             JOIN trajets t ON t.id = d.trajet_id
+             JOIN vehicules v ON v.id = d.vehicule_id
+             WHERE d.id = :depart_id
+               AND d.statut = 'PROGRAMME'
+               AND t.actif = 1
+               AND v.statut = 'DISPONIBLE'"
+        );
+        $statement->execute(['depart_id' => $departId]);
+        $row = $statement->fetch();
+
+        return $row === false ? false : ['capacite' => (int) $row['capacite']];
+    }
+
+    private function reservedSeats(int $departId): int
+    {
+        $statement = $this->db->prepare(
+            "SELECT COALESCE(SUM(nombre_places), 0)
+             FROM reservations
+             WHERE depart_id = :depart_id
+               AND statut IN ('EN_ATTENTE', 'CONFIRMEE')"
+        );
+        $statement->execute(['depart_id' => $departId]);
+
+        return (int) $statement->fetchColumn();
     }
 }
