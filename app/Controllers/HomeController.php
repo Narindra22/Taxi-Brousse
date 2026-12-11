@@ -1,18 +1,13 @@
 <?php
 
-namespace App\Controllers;
+declare(strict_types=1);
 
-use App\Models\User;
-use Flight;
+namespace App\Controllers;
 
 class HomeController
 {
     public static function index(): void
     {
-        $userModel = new User();
-        $sampleUsers = $userModel->getSampleUsers();
-
-        Flight::render('home', ['users' => $sampleUsers], 'body_content');
-        Flight::render('layout', ['title' => 'Accueil - Mon Projet Flight']);
+        VoyageurController::index();
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
+\App\Core\Auth::boot();
+
 Flight::set('flight.handle_errors', false);
 
 // Chargement des services et des routes

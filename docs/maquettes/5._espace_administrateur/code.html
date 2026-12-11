@@ -1,0 +1,388 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace administrateur — TAXIBROUSSE MANAGER</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent-orange': '#C85307',
+        'on-accent-orange': '#070707',
+        'accent-orange-container': '#FFEDE6',
+        'on-accent-orange-container': '#7B2F00',
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D5425',
+        'warning': '#B06000',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF7E0',
+        'on-warning-container': '#7A4100',
+        'light-primary': '#002540',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0C3B5E',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#00696C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E0F7F7',
+        'light-on-secondary-container': '#004F51',
+        'light-tertiary': '#A14000',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCC',
+        'light-on-tertiary-container': '#571F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FBF9F6',
+        'light-on-background': '#1B1C1A',
+        'light-surface': '#FBF9F6',
+        'light-surface-dim': '#DBDAD7',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3F0',
+        'light-surface-container': '#EFEEEB',
+        'light-surface-container-high': '#EAE8E5',
+        'light-surface-container-highest': '#E4E2DF',
+        'light-on-surface': '#1B1C1A',
+        'light-surface-variant': '#DEE3EB',
+        'light-on-surface-variant': '#42474E',
+        'light-outline': '#72777F',
+        'light-outline-variant': '#C2C7CF',
+        'light-inverse-surface': '#30312F',
+        'light-inverse-on-surface': '#F2F0ED',
+        'light-inverse-primary': '#A4CAF4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Barre de navigation privée -->
+    <header class="sticky top-0 z-30 bg-light-primary text-light-on-primary border-b border-light-primary-container">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
+          <a href="../consultation-publique/ConsultationPublique.html" class="flex items-center gap-2 text-light-on-primary shrink-0">
+            <span class="material-symbols-outlined text-headline-md text-light-inverse-primary" aria-hidden="true">directions_bus</span>
+            <span class="font-headline text-title-lg" data-design-text-token="title-lg">TAXIBROUSSE MANAGER</span>
+          </a>
+          <nav aria-label="Navigation administrateur" class="hidden md:flex items-center gap-5">
+            <button type="button" data-a-tab="comptes" class="shrink-0 font-label text-label-lg text-light-on-primary border-b-2 border-light-inverse-primary py-1">Comptes utilisateurs</button>
+            <button type="button" data-a-tab="roles" class="shrink-0 font-label text-label-lg text-light-inverse-primary hover:text-light-on-primary py-1">Gestion des rôles</button>
+            <a href="../espace-gestionnaire/EspaceGestionnaire.html" class="shrink-0 font-label text-label-lg text-light-inverse-primary hover:text-light-on-primary py-1">Fonctions gestionnaire</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-2">
+            <span class="font-label text-label-lg text-light-on-primary">Tahina Andriamanantena</span>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent-orange-container text-on-accent-orange-container font-label text-label-sm">Administrateur</span>
+          </div>
+          <a href="../connexion/Connexion.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:opacity-90">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+            <span>Déconnexion</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Navigation mobile -->
+      <div class="md:hidden border-t border-light-primary-container px-4 py-2 flex items-center gap-4 bg-light-primary-container">
+        <button type="button" data-a-tab="comptes" class="font-label text-label-sm text-light-on-primary underline">Comptes</button>
+        <button type="button" data-a-tab="roles" class="font-label text-label-sm text-light-inverse-primary">Rôles</button>
+        <a href="../espace-gestionnaire/EspaceGestionnaire.html" class="font-label text-label-sm text-light-inverse-primary">Gestionnaire</a>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg text-light-primary" data-design-text-token="headline-lg">Administration des comptes et rôles</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Créez les comptes internes, attribuez les rôles et activez ou désactivez les accès.</p>
+        </div>
+        <div class="inline-flex rounded-md bg-light-surface-container p-1 border border-light-outline-variant self-start">
+          <button type="button" data-a-tab="comptes" id="a-pill-comptes" class="px-4 py-1.5 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-sm">Comptes</button>
+          <button type="button" data-a-tab="roles" id="a-pill-roles" class="px-4 py-1.5 rounded text-light-on-surface-variant font-label text-label-lg hover:text-light-primary">Rôles</button>
+        </div>
+      </div>
+
+      <!-- PANEL 1 : COMPTES UTILISATEURS -->
+      <section id="a-panel-comptes" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Formulaire de création de compte -->
+        <div class="lg:col-span-4 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-sm">
+          <h2 class="font-title text-title-lg text-light-primary mb-4">Créer un compte utilisateur</h2>
+
+          <div id="admin-success" role="status" class="hidden mb-4 flex items-start gap-2.5 rounded border border-success/30 bg-success-container px-3.5 py-2.5 text-on-success-container">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">check_circle</span>
+            <span class="font-body text-body-md">Le compte a été créé et activé avec succès.</span>
+          </div>
+
+          <div id="admin-error" role="alert" class="hidden mb-4 flex items-start gap-2.5 rounded border border-light-error/30 bg-light-error-container px-3.5 py-2.5 text-light-on-error-container">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">error</span>
+            <span class="font-body text-body-md">Veuillez remplir tous les champs obligatoires avec un e-mail valide.</span>
+          </div>
+
+          <form id="admin-user-form" class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg">Nom</span>
+                <input id="a-nom" type="text" placeholder="Raveloson" class="w-full rounded border border-light-outline-variant px-3.5 py-2 text-body-md">
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg">Prénom</span>
+                <input id="a-prenom" type="text" placeholder="Lova" class="w-full rounded border border-light-outline-variant px-3.5 py-2 text-body-md">
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg">Adresse e-mail</span>
+              <input id="a-email" type="email" placeholder="lova.raveloson@taxibrousse.mg" class="w-full rounded border border-light-outline-variant px-3.5 py-2 text-body-md">
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg">Mot de passe temporaire</span>
+              <input id="a-pwd" type="text" value="Mada2026#Temp" class="w-full rounded border border-light-outline-variant px-3.5 py-2 font-mono text-mono-md">
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg">Rôle attribué</span>
+              <select id="a-role" class="w-full rounded border border-light-outline-variant px-3.5 py-2 text-body-md">
+                <option value="Utilisateur">Utilisateur</option>
+                <option value="Gestionnaire">Gestionnaire</option>
+                <option value="Administrateur">Administrateur</option>
+              </select>
+            </label>
+
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+              <span>Créer le compte</span>
+            </button>
+          </form>
+
+          <div class="mt-4 pt-3 border-t border-light-surface-container-high flex flex-wrap gap-2">
+            <button type="button" id="a-demo-ok" class="px-2.5 py-1 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Tester succès</button>
+            <button type="button" id="a-demo-err" class="px-2.5 py-1 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Tester erreur</button>
+          </div>
+        </div>
+
+        <!-- Liste des comptes -->
+        <div class="lg:col-span-8 overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-sm">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Compte</th>
+                <th class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">Rôle</th>
+                <th class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant">État</th>
+                <th class="px-4 py-3 font-label text-label-sm text-light-on-surface-variant text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-surface-container-high">
+              <tr>
+                <td class="px-4 py-3.5">
+                  <div class="text-body-md font-semibold text-light-primary">Tahina Andriamanantena</div>
+                  <div class="text-body-md text-light-on-surface-variant">tahina.admin@taxibrousse.mg</div>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-accent-orange-container text-on-accent-orange-container font-label text-label-sm">Administrateur</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Actif</span>
+                </td>
+                <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                  <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm">Modifier le rôle</button>
+                  <button type="button" class="px-3 py-1 rounded bg-light-error-container text-light-on-error-container font-label text-label-sm">Désactiver</button>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3.5">
+                  <div class="text-body-md font-semibold text-light-primary">Mbola Razafindrakoto</div>
+                  <div class="text-body-md text-light-on-surface-variant">mbola.gest@taxibrousse.mg</div>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Gestionnaire</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Actif</span>
+                </td>
+                <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                  <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm">Modifier le rôle</button>
+                  <button type="button" class="px-3 py-1 rounded bg-light-error-container text-light-on-error-container font-label text-label-sm">Désactiver</button>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3.5">
+                  <div class="text-body-md font-semibold text-light-primary">Nirina Rakotonirina</div>
+                  <div class="text-body-md text-light-on-surface-variant">nirina.rakoto@taxibrousse.mg</div>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Utilisateur</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Actif</span>
+                </td>
+                <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                  <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm">Modifier le rôle</button>
+                  <button type="button" class="px-3 py-1 rounded bg-light-error-container text-light-on-error-container font-label text-label-sm">Désactiver</button>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3.5">
+                  <div class="text-body-md font-semibold text-light-primary">Faly Randrianasolo</div>
+                  <div class="text-body-md text-light-on-surface-variant">faly.r@taxibrousse.mg</div>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Utilisateur</span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Inactif</span>
+                </td>
+                <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                  <button type="button" class="px-3 py-1 rounded border border-light-outline-variant text-light-primary font-label text-label-sm">Modifier le rôle</button>
+                  <button type="button" class="px-3 py-1 rounded bg-success-container text-on-success-container font-label text-label-sm">Activer</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PANEL 2 : GESTION DES RÔLES -->
+      <section id="a-panel-roles" class="hidden">
+        <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-sm">
+          <h2 class="font-title text-title-lg text-light-primary mb-2">Hiérarchie des rôles et permissions</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant mb-6">
+            Les droits d’accès suivent strictement la hiérarchie métier définie pour TAXIBROUSSE MANAGER.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <article class="rounded border border-light-outline-variant p-5 bg-light-surface-container-low">
+              <h3 class="font-title text-title-md text-light-primary mb-1">Visiteur (non connecté)</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">Consulter les trajets, les horaires de départs, les places disponibles et les tarifs publics.</p>
+            </article>
+            <article class="rounded border border-light-outline-variant p-5 bg-light-surface-container-low">
+              <h3 class="font-title text-title-md text-light-primary mb-1">Utilisateur</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">Gérer les fiches voyageurs et effectuer ou suivre ses réservations.</p>
+            </article>
+            <article class="rounded border border-light-outline-variant p-5 bg-light-surface-container-low">
+              <h3 class="font-title text-title-md text-light-primary mb-1">Gestionnaire</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">Gérer les voyageurs, les réservations, les véhicules, les trajets et la planification des départs.</p>
+            </article>
+            <article class="rounded border border-light-outline-variant p-5 bg-light-surface-container-low">
+              <h3 class="font-title text-title-md text-light-primary mb-1">Administrateur</h3>
+              <p class="font-body text-body-md text-light-on-surface-variant">Gérer les comptes utilisateurs et les rôles, et accéder à l’ensemble des fonctions du gestionnaire.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const aPanelC = document.getElementById('a-panel-comptes');
+    const aPanelR = document.getElementById('a-panel-roles');
+    const aPillC = document.getElementById('a-pill-comptes');
+    const aPillR = document.getElementById('a-pill-roles');
+
+    function switchATab(tab) {
+      const isC = tab === 'comptes';
+      aPanelC.classList.toggle('hidden', !isC);
+      aPanelR.classList.toggle('hidden', isC);
+      aPillC.className = isC
+        ? 'px-4 py-1.5 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-sm'
+        : 'px-4 py-1.5 rounded text-light-on-surface-variant font-label text-label-lg hover:text-light-primary';
+      aPillR.className = !isC
+        ? 'px-4 py-1.5 rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg shadow-sm'
+        : 'px-4 py-1.5 rounded text-light-on-surface-variant font-label text-label-lg hover:text-light-primary';
+    }
+
+    document.querySelectorAll('[data-a-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchATab(btn.getAttribute('data-a-tab')));
+    });
+
+    const aOk = document.getElementById('admin-success');
+    const aErr = document.getElementById('admin-error');
+    document.getElementById('a-demo-ok').addEventListener('click', () => {
+      aErr.classList.add('hidden');
+      aOk.classList.remove('hidden');
+    });
+    document.getElementById('a-demo-err').addEventListener('click', () => {
+      aOk.classList.add('hidden');
+      aErr.classList.remove('hidden');
+    });
+    document.getElementById('admin-user-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nom = document.getElementById('a-nom').value.trim();
+      const prenom = document.getElementById('a-prenom').value.trim();
+      const email = document.getElementById('a-email').value.trim();
+      if (!nom || !prenom || !email) {
+        aOk.classList.add('hidden');
+        aErr.classList.remove('hidden');
+        return;
+      }
+      aErr.classList.add('hidden');
+      aOk.classList.remove('hidden');
+    });
+  </script>
+
+
+</body></html>

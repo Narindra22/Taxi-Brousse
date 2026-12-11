@@ -1,5 +1,20 @@
 <?php
 
 use App\Controllers\HomeController;
+use App\Controllers\AuthController;
+use App\Controllers\VoyageurController;
 
 Flight::route('GET /', [HomeController::class, 'index']);
+Flight::route('GET /voyageurs', [VoyageurController::class, 'index']);
+Flight::route('POST /voyageurs', [VoyageurController::class, 'store']);
+Flight::route('GET /voyageurs/@id/modifier', [VoyageurController::class, 'editForm']);
+Flight::route('POST /voyageurs/@id/modifier', [VoyageurController::class, 'update']);
+Flight::route('POST /voyageurs/@id/supprimer', [VoyageurController::class, 'delete']);
+Flight::route('GET /voyageurs/@id', [VoyageurController::class, 'show']);
+Flight::route('GET /connexion', [AuthController::class, 'loginForm']);
+Flight::route('POST /connexion', [AuthController::class, 'login']);
+Flight::route('POST /deconnexion', [AuthController::class, 'logout']);
+Flight::route('GET /admin/utilisateurs', [AuthController::class, 'users']);
+Flight::route('POST /admin/utilisateurs', [AuthController::class, 'createUser']);
+Flight::route('POST /admin/utilisateurs/@id/role', [AuthController::class, 'updateUserRole']);
+Flight::route('POST /admin/utilisateurs/@id/etat', [AuthController::class, 'toggleUserActive']);

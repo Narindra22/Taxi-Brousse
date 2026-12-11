@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Models\Utilisateur;
+use Flight;
+use PDOException;
+
+class AuthController
+{
+    public static function loginForm(): void
+    {
+        if (Auth::user() !== null) {
+            Flight::redirect('/');
+            return;
+        }
+
+        self::renderLogin([], '');
+    }
+
+    public static function login(): void
+    {
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $email = trim((string) (Flight::request()->data->email ?? ''));
+        $password = (string) (Flight::request()->data->password ?? '');
+        $account = (new Utilisateur(Flight::db()))->findActiveByEmail($email);
+
+        if ($account === false || !password_verify($password, $account['mot_de_passe_hash'])) {
+            self::renderLogin(['Identifiants incorrects ou compte inactif.'], $email);
+            return;
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['user'] = [
+            'id' => (int) $account['id'],
+            'nom' => $account['nom'],
+            'prenom' => $account['prenom'],
+            'email' => $account['email'],
+            'role' => $account['role'],
+        ];
+        unset($_SESSION['csrf_token']);
+        Flight::redirect('/');
+    }
+
+    public static function logout(): void
+    {
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires' => time() - 42000,
+                'path' => $params['path'],
+                'domain' => $params['domain'],
+                'secure' => $params['secure'],
+                'httponly' => $params['httponly'],
+                'samesite' => $params['samesite'] ?? 'Lax',
+            ]);
+        }
+        session_destroy();
+        Flight::redirect('/connexion');
+    }
+
+    public static function users(): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
+            return;
+        }
+
+        Flight::render('users', [
+            'users' => (new Utilisateur(Flight::db()))->all(),
+            'roles' => (new Utilisateur(Flight::db()))->roles(),
+            'errors' => [],
+            'old' => [],
+            'csrfToken' => Auth::csrfToken(),
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Comptes utilisateurs - Taxi-Brousse Manager']);
+    }
+
+    public static function createUser(): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $data = Flight::request()->data;
+        $nom = trim((string) ($data->nom ?? ''));
+        $prenom = trim((string) ($data->prenom ?? ''));
+        $email = trim((string) ($data->email ?? ''));
+        $password = (string) ($data->password ?? '');
+        $role = (string) ($data->role ?? '');
+        $errors = [];
+
+        if ($nom === '' || strlen($nom) > 100) {
+            $errors[] = 'Le nom est obligatoire (100 caractères maximum).';
+        }
+        if ($prenom === '' || strlen($prenom) > 100) {
+            $errors[] = 'Le prénom est obligatoire (100 caractères maximum).';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Saisissez une adresse e-mail valide.';
+        }
+        if (strlen($password) < 12) {
+            $errors[] = 'Le mot de passe doit contenir au moins 12 caractères.';
+        }
+        $roles = (new Utilisateur(Flight::db()))->roles();
+        if (!in_array($role, array_column($roles, 'nom'), true)) {
+            $errors[] = 'Sélectionnez un rôle valide.';
+        }
+
+        $old = compact('nom', 'prenom', 'email', 'role');
+        if ($errors === []) {
+            try {
+                (new Utilisateur(Flight::db()))->create($nom, $prenom, $email, $password, $role);
+                Flight::redirect('/admin/utilisateurs?created=1');
+                return;
+            } catch (PDOException $exception) {
+                if (str_contains($exception->getMessage(), 'UNIQUE constraint failed')) {
+                    $errors[] = 'Un compte utilise déjà cette adresse e-mail.';
+                } else {
+                    throw $exception;
+                }
+            }
+        }
+
+        Flight::render('users', [
+            'users' => (new Utilisateur(Flight::db()))->all(),
+            'roles' => $roles,
+            'errors' => $errors,
+            'old' => $old,
+            'csrfToken' => Auth::csrfToken(),
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Comptes utilisateurs - Taxi-Brousse Manager']);
+    }
+
+    public static function updateUserRole(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $userId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $role = trim((string) (Flight::request()->data->role ?? ''));
+        $users = new Utilisateur(Flight::db());
+        $validRoles = array_column($users->roles(), 'nom');
+        if ($userId === false || !in_array($role, $validRoles, true)) {
+            Flight::halt(400, 'Compte ou rôle invalide.');
+            return;
+        }
+        if ((int) Auth::user()['id'] === $userId && $role !== 'ADMINISTRATEUR') {
+            Flight::halt(400, 'Vous ne pouvez pas retirer votre propre rôle administrateur.');
+            return;
+        }
+        if (!$users->setRole($userId, $role)) {
+            Flight::halt(404, 'Compte introuvable.');
+            return;
+        }
+
+        Flight::redirect('/admin/utilisateurs?updated=1');
+    }
+
+    public static function toggleUserActive(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $userId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($userId === false) {
+            Flight::halt(400, 'Identifiant de compte invalide.');
+            return;
+        }
+        if ((int) Auth::user()['id'] === $userId) {
+            Flight::halt(400, 'Vous ne pouvez pas désactiver votre propre compte.');
+            return;
+        }
+        if (!(new Utilisateur(Flight::db()))->toggleActive($userId)) {
+            Flight::halt(404, 'Compte introuvable.');
+            return;
+        }
+
+        Flight::redirect('/admin/utilisateurs?updated=1');
+    }
+
+    /** @param list<string> $errors */
+    private static function renderLogin(array $errors, string $email): void
+    {
+        Flight::render('login', [
+            'errors' => $errors,
+            'email' => $email,
+            'csrfToken' => Auth::csrfToken(),
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Connexion - Taxi-Brousse Manager']);
+    }
+}
