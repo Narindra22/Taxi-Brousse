@@ -1,13 +1,13 @@
 <h1>Gestion des voyageurs</h1>
 <p>Ajoutez un voyageur et retrouvez-le dans la liste enregistrée dans SQLite.</p>
 
-<?php if (isset($_GET['created'])): ?>
-    <p class="success" role="status">Le voyageur a été ajouté.</p>
+<?php if ($flash !== null): ?>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
 <?php endif; ?>
 
 <section aria-labelledby="form-title">
     <h2 id="form-title">Ajouter un voyageur</h2>
-    <form action="/voyageurs" method="post">
+    <form action="/voyageurs" method="post" data-loading>
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
         <label for="nom">Nom</label>
         <input id="nom" name="nom" required maxlength="100" value="<?= htmlspecialchars($old['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
@@ -30,13 +30,13 @@
 </section>
 
 <section aria-labelledby="list-title">
-    <h2 id="list-title">Voyageurs enregistrés (<?= count($voyageurs) ?>)</h2>
+    <h2 id="list-title">Voyageurs enregistrés (<?= $total ?>)</h2>
     <?php if ($voyageurs === []): ?>
         <p>Aucun voyageur enregistré pour le moment.</p>
     <?php else: ?>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>E-mail</th></tr></thead>
+                <thead><tr><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>E-mail</th><th>Actions</th></tr></thead>
                 <tbody>
                     <?php foreach ($voyageurs as $voyageur): ?>
                         <tr>
@@ -44,10 +44,25 @@
                             <td><?= htmlspecialchars($voyageur['prenom'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars($voyageur['telephone'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars($voyageur['email'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                            <td class="actions">
+                                <a href="/voyageurs/<?= (int) $voyageur['id'] ?>">Détail</a>
+                                <a href="/voyageurs/<?= (int) $voyageur['id'] ?>/modifier">Modifier</a>
+                                <form action="/voyageurs/<?= (int) $voyageur['id'] ?>/supprimer" method="post" data-loading data-confirm="Supprimer ce voyageur ? Cette action est définitive.">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <button class="button-danger" type="submit">Supprimer</button>
+                                </form>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
+    <?php endif; ?>
+    <?php if ($pages > 1): ?>
+        <nav class="pagination" aria-label="Pagination des voyageurs">
+            <?php if ($page > 1): ?><a href="/voyageurs?page=<?= $page - 1 ?>">Précédent</a><?php endif; ?>
+            <span>Page <?= $page ?> sur <?= $pages ?></span>
+            <?php if ($page < $pages): ?><a href="/voyageurs?page=<?= $page + 1 ?>">Suivant</a><?php endif; ?>
+        </nav>
     <?php endif; ?>
 </section>

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-$databasePath = __DIR__ . '/../database/taxibrousse_manager.db';
+$databasePath = getenv('TAXIBROUSSE_DB_PATH') ?: __DIR__ . '/../database/taxibrousse_manager.db';
 if (!is_file($databasePath)) {
-    fwrite(STDERR, "Base SQLite introuvable : exécutez d'abord database/shema.sql.\n");
+    fwrite(STDERR, "Base SQLite introuvable : créez-la d'abord avec database/schema.sql.\n");
     exit(1);
 }
 
@@ -48,7 +48,7 @@ if (strlen($password) < 12 || !hash_equals($password, $confirmation)) {
 
 $roleId = $db->query("SELECT id FROM roles WHERE nom = 'ADMINISTRATEUR'")->fetchColumn();
 if ($roleId === false) {
-    fwrite(STDERR, "Rôle ADMINISTRATEUR absent. Réinitialisez le schéma depuis database/shema.sql.\n");
+    fwrite(STDERR, "Rôle ADMINISTRATEUR absent. Créez la base depuis database/schema.sql.\n");
     exit(1);
 }
 

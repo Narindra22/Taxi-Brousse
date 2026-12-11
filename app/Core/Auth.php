@@ -59,7 +59,28 @@ final class Auth
             return false;
         }
 
-        if (!in_array($user['role'], $roles, true)) {
+        $statement = Flight::db()->prepare(
+            'SELECT u.nom, u.prenom, u.email, u.actif, r.nom AS role
+             FROM utilisateurs u JOIN roles r ON r.id = u.role_id
+             WHERE u.id = :id LIMIT 1'
+        );
+        $statement->execute(['id' => $user['id']]);
+        $currentAccount = $statement->fetch();
+        if ($currentAccount === false || (int) $currentAccount['actif'] !== 1) {
+            unset($_SESSION['user']);
+            Flight::redirect('/connexion');
+            return false;
+        }
+
+        $_SESSION['user'] = [
+            'id' => (int) $user['id'],
+            'nom' => $currentAccount['nom'],
+            'prenom' => $currentAccount['prenom'],
+            'email' => $currentAccount['email'],
+            'role' => $currentAccount['role'],
+        ];
+
+        if (!in_array($currentAccount['role'], $roles, true)) {
             Flight::halt(403, 'Accès interdit. Votre rôle ne permet pas cette action.');
             return false;
         }

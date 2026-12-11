@@ -14,7 +14,7 @@
 
 <section aria-labelledby="create-user-title">
     <h2 id="create-user-title">Créer un compte</h2>
-    <form action="/admin/utilisateurs" method="post" autocomplete="off">
+    <form action="/admin/utilisateurs" method="post" autocomplete="off" data-loading>
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
         <label for="nom">Nom</label>
@@ -56,7 +56,7 @@
                             <td><?= htmlspecialchars($user['prenom'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td><?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td>
-                                <form class="inline-form" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/role" method="post">
+                                <form class="inline-form" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/role" method="post" data-loading>
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                     <label class="visually-hidden" for="role-<?= (int) $user['id'] ?>">Rôle de <?= htmlspecialchars($user['prenom'] . ' ' . $user['nom'], ENT_QUOTES, 'UTF-8') ?></label>
                                     <select id="role-<?= (int) $user['id'] ?>" name="role">
@@ -66,7 +66,7 @@
                                     </select>
                                     <button type="submit">Modifier le rôle</button>
                                 </form>
-                                <form class="inline-form" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/etat" method="post">
+                                <form class="inline-form" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/etat" method="post" data-loading>
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                     <span><?= (int) $user['actif'] === 1 ? 'Actif' : 'Inactif' ?></span>
                                     <button type="submit"><?= (int) $user['actif'] === 1 ? 'Désactiver' : 'Activer' ?></button>

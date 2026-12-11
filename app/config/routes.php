@@ -2,9 +2,15 @@
 
 use App\Controllers\HomeController;
 use App\Controllers\AuthController;
+use App\Controllers\VoyageurController;
 
 Flight::route('GET /', [HomeController::class, 'index']);
-Flight::route('POST /voyageurs', [HomeController::class, 'store']);
+Flight::route('GET /voyageurs', [VoyageurController::class, 'index']);
+Flight::route('POST /voyageurs', [VoyageurController::class, 'store']);
+Flight::route('GET /voyageurs/@id/modifier', [VoyageurController::class, 'editForm']);
+Flight::route('POST /voyageurs/@id/modifier', [VoyageurController::class, 'update']);
+Flight::route('POST /voyageurs/@id/supprimer', [VoyageurController::class, 'delete']);
+Flight::route('GET /voyageurs/@id', [VoyageurController::class, 'show']);
 Flight::route('GET /connexion', [AuthController::class, 'loginForm']);
 Flight::route('POST /connexion', [AuthController::class, 'login']);
 Flight::route('POST /deconnexion', [AuthController::class, 'logout']);

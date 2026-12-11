@@ -10,16 +10,18 @@ Structure prête à l'emploi pour une application PHP avec le micro-framework **
    ```
 2. Créer la base SQLite à partir du schéma :
    ```bash
-   php -r '$db = new PDO("sqlite:database/taxibrousse_manager.db"); $db->exec(file_get_contents("database/shema.sql"));'
+   php -r '$db = new PDO("sqlite:database/taxibrousse_manager.db"); $db->exec(file_get_contents("database/schema.sql")); $db->exec(file_get_contents("database/seed.sql"));'
    ```
-   Le script crée les tables et les rôles initiaux. Le fichier `database/taxibrousse_manager.db` est ignoré par Git ; chaque membre crée sa propre base avec cette commande.
+   `schema.sql` crée les tables et les rôles initiaux ; `seed.sql` ajoute des exemples. Le fichier `database/taxibrousse_manager.db` est ignoré par Git : chaque membre génère sa base avec cette commande. Le compte de démonstration est `demo.utilisateur@example.test` / `TaxiDemo2026!` (rôle `UTILISATEUR`).
 3. Lancer le serveur PHP intégré depuis la racine du projet :
    ```bash
    php -S localhost:8000 -t public
    ```
 4. Créer le premier compte administrateur avec `php bin/create-admin.php`, puis ouvrir `http://localhost:8000/connexion`.
 
-Une fois connecté, la page d'accueil affiche la liste des voyageurs enregistrés dans SQLite. Le schéma se trouve dans `database/shema.sql`. Il n'y a pas encore de fichier `seed.sql` ; seules les tables et les trois rôles sont créés par le script.
+Une fois connecté, la page d'accueil affiche les voyageurs enregistrés dans SQLite. Le modèle de données et ses contraintes sont décrits dans `docs/modele-donnees.md`.
+
+Les règles de travail en binôme sont dans `docs/regles-collaboration.md`.
 
 ## Authentification et rôles
 
