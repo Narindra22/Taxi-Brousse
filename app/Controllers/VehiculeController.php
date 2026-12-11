@@ -1,0 +1,245 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Models\Vehicule;
+use Flight;
+use PDOException;
+
+class VehiculeController
+{
+    private const ROLES = ['GESTIONNAIRE', 'ADMINISTRATEUR'];
+    private const STATUSES = ['DISPONIBLE', 'EN_MAINTENANCE', 'INACTIF'];
+
+    public static function index(): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+
+        Flight::render('vehicules', [
+            'vehicules' => (new Vehicule(Flight::db()))->all(),
+            'flash' => $flash,
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Véhicules - Taxi-Brousse Manager']);
+    }
+
+    public static function createForm(): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+
+        self::renderForm(self::emptyValues(), [], null);
+    }
+
+    public static function store(): void
+    {
+        if (!Auth::requireRoles(self::ROLES) || !self::validCsrf()) {
+            return;
+        }
+
+        [$values, $errors, $data] = self::validatedInput();
+        $model = new Vehicule(Flight::db());
+        if ($errors === [] && $model->registrationExists($values['immatriculation'])) {
+            $errors['immatriculation'] = 'Cette immatriculation est déjà utilisée.';
+        }
+        if ($errors !== []) {
+            self::renderForm($values, $errors, null);
+            return;
+        }
+
+        try {
+            $model->create(
+                $values['immatriculation'],
+                $data['marque'],
+                $data['modele'],
+                $data['capacite'],
+                $values['statut']
+            );
+        } catch (PDOException $exception) {
+            if (!str_contains($exception->getMessage(), 'UNIQUE constraint failed: vehicules.immatriculation')) {
+                throw $exception;
+            }
+            $errors['immatriculation'] = 'Cette immatriculation est déjà utilisée.';
+            self::renderForm($values, $errors, null);
+            return;
+        }
+
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été ajouté.'];
+        Flight::redirect('/vehicules');
+    }
+
+    public static function editForm(string $id): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+
+        $vehicule = (new Vehicule(Flight::db()))->find(self::validId($id));
+        if ($vehicule === false) {
+            self::notFound();
+            return;
+        }
+
+        self::renderForm(self::formValues($vehicule), [], (int) $vehicule['id']);
+    }
+
+    public static function update(string $id): void
+    {
+        if (!Auth::requireRoles(self::ROLES) || !self::validCsrf()) {
+            return;
+        }
+
+        $vehiculeId = self::validId($id);
+        $model = new Vehicule(Flight::db());
+        $vehicule = $model->find($vehiculeId);
+        if ($vehicule === false) {
+            self::notFound();
+            return;
+        }
+
+        [$values, $errors, $data] = self::validatedInput();
+        if ($errors === [] && $model->registrationExists($values['immatriculation'], $vehiculeId)) {
+            $errors['immatriculation'] = 'Cette immatriculation est déjà utilisée.';
+        }
+        if ($errors !== []) {
+            self::renderForm($values, $errors, $vehiculeId);
+            return;
+        }
+
+        try {
+            $model->update(
+                $vehiculeId,
+                $values['immatriculation'],
+                $data['marque'],
+                $data['modele'],
+                $data['capacite'],
+                $values['statut']
+            );
+        } catch (PDOException $exception) {
+            if (!str_contains($exception->getMessage(), 'UNIQUE constraint failed: vehicules.immatriculation')) {
+                throw $exception;
+            }
+            $errors['immatriculation'] = 'Cette immatriculation est déjà utilisée.';
+            self::renderForm($values, $errors, $vehiculeId);
+            return;
+        }
+
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été modifié.'];
+        Flight::redirect('/vehicules');
+    }
+
+    /** @return array{immatriculation:string,marque:string,modele:string,capacite:string,statut:string} */
+    private static function emptyValues(): array
+    {
+        return [
+            'immatriculation' => '',
+            'marque' => '',
+            'modele' => '',
+            'capacite' => '',
+            'statut' => 'DISPONIBLE',
+        ];
+    }
+
+    /** @param array<string, mixed> $vehicule
+     *  @return array{immatriculation:string,marque:string,modele:string,capacite:string,statut:string}
+     */
+    private static function formValues(array $vehicule): array
+    {
+        return [
+            'immatriculation' => (string) $vehicule['immatriculation'],
+            'marque' => (string) ($vehicule['marque'] ?? ''),
+            'modele' => (string) ($vehicule['modele'] ?? ''),
+            'capacite' => (string) $vehicule['capacite'],
+            'statut' => (string) $vehicule['statut'],
+        ];
+    }
+
+    /**
+     * @return array{
+     *   0: array{immatriculation:string,marque:string,modele:string,capacite:string,statut:string},
+     *   1: array<string,string>,
+     *   2: array{marque:?string,modele:?string,capacite:int}
+     * }
+     */
+    private static function validatedInput(): array
+    {
+        $request = Flight::request()->data;
+        $values = [
+            'immatriculation' => strtoupper(trim((string) ($request->immatriculation ?? ''))),
+            'marque' => trim((string) ($request->marque ?? '')),
+            'modele' => trim((string) ($request->modele ?? '')),
+            'capacite' => trim((string) ($request->capacite ?? '')),
+            'statut' => trim((string) ($request->statut ?? '')),
+        ];
+        $errors = [];
+
+        if ($values['immatriculation'] === '' || strlen($values['immatriculation']) > 20) {
+            $errors['immatriculation'] = 'L’immatriculation est obligatoire (20 caractères maximum).';
+        }
+        foreach (['marque', 'modele'] as $field) {
+            if (strlen($values[$field]) > 100) {
+                $errors[$field] = '100 caractères maximum.';
+            }
+        }
+
+        $capacity = filter_var($values['capacite'], FILTER_VALIDATE_INT);
+        if ($capacity === false || $capacity < 1) {
+            $errors['capacite'] = 'La capacité doit être un nombre entier supérieur à zéro.';
+            $capacity = 1;
+        }
+        if (!in_array($values['statut'], self::STATUSES, true)) {
+            $errors['statut'] = 'Sélectionnez un statut valide.';
+        }
+
+        return [$values, $errors, [
+            'marque' => $values['marque'] === '' ? null : $values['marque'],
+            'modele' => $values['modele'] === '' ? null : $values['modele'],
+            'capacite' => $capacity,
+        ]];
+    }
+
+    /** @param array<string, string> $values @param array<string, string> $errors */
+    private static function renderForm(array $values, array $errors, ?int $vehiculeId): void
+    {
+        Flight::render('vehicule_form', [
+            'values' => $values,
+            'errors' => $errors,
+            'vehiculeId' => $vehiculeId,
+            'csrfToken' => Auth::csrfToken(),
+        ], 'body_content');
+        Flight::render('layout', [
+            'title' => ($vehiculeId === null ? 'Nouveau véhicule' : 'Modifier le véhicule') . ' - Taxi-Brousse Manager',
+        ]);
+    }
+
+    private static function validCsrf(): bool
+    {
+        if (Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            return true;
+        }
+
+        Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+        return false;
+    }
+
+    private static function validId(string $id): int
+    {
+        $validated = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $validated === false ? 0 : $validated;
+    }
+
+    private static function notFound(): void
+    {
+        Flight::response()->status(404);
+        Flight::render('not_found', [], 'body_content');
+        Flight::render('layout', ['title' => 'Page introuvable - Taxi-Brousse Manager']);
+    }
+}
