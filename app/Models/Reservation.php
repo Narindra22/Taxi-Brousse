@@ -21,6 +21,49 @@ class Reservation
     {
     }
 
+    /** @return list<array<string, mixed>> */
+    public function allWithDetails(): array
+    {
+        $statement = $this->db->query($this->detailsSql() . ' ORDER BY d.date_heure_depart DESC, r.id DESC');
+
+        return $statement->fetchAll();
+    }
+
+    /** @return array<string, mixed>|false */
+    public function findWithDetails(int $reservationId): array|false
+    {
+        $statement = $this->db->prepare($this->detailsSql() . ' WHERE r.id = :id');
+        $statement->execute(['id' => $reservationId]);
+
+        return $statement->fetch();
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function departsDisponibles(): array
+    {
+        $statement = $this->db->query(
+            $this->bookableDeparturesSql() . '
+             AND v.capacite > COALESCE((
+                 SELECT SUM(r.nombre_places) FROM reservations r
+                 WHERE r.depart_id = d.id AND r.statut IN (\'EN_ATTENTE\', \'CONFIRMEE\')
+             ), 0)
+             ORDER BY d.date_heure_depart, d.id'
+        );
+
+        return $statement->fetchAll();
+    }
+
+    /** @return array<string, mixed>|false */
+    public function departDisponible(int $departId): array|false
+    {
+        $statement = $this->db->prepare(
+            $this->bookableDeparturesSql() . ' AND d.id = :depart_id ORDER BY d.date_heure_depart, d.id'
+        );
+        $statement->execute(['depart_id' => $departId]);
+
+        return $statement->fetch();
+    }
+
     /**
      * Returns the number of seats currently available, or null if the departure
      * does not exist or cannot be booked. Use this for display only; the final
@@ -180,5 +223,37 @@ class Reservation
         $statement->execute(['depart_id' => $departId]);
 
         return (int) $statement->fetchColumn();
+    }
+
+    private function bookableDeparturesSql(): string
+    {
+        return "SELECT d.id, d.date_heure_depart, t.ville_depart, t.ville_arrivee,
+                       t.tarif, v.immatriculation, v.marque, v.modele,
+                       v.capacite - COALESCE((
+                           SELECT SUM(r.nombre_places) FROM reservations r
+                           WHERE r.depart_id = d.id AND r.statut IN ('EN_ATTENTE', 'CONFIRMEE')
+                       ), 0) AS places_disponibles
+                FROM departs d
+                JOIN trajets t ON t.id = d.trajet_id
+                JOIN vehicules v ON v.id = d.vehicule_id
+                WHERE d.statut = 'PROGRAMME' AND t.actif = 1 AND v.statut = 'DISPONIBLE'";
+    }
+
+    private function detailsSql(): string
+    {
+        return "SELECT r.id, r.nombre_places, r.montant_total, r.statut, r.cree_le,
+                       vo.nom AS voyageur_nom, vo.prenom AS voyageur_prenom,
+                       vo.telephone AS voyageur_telephone, vo.email AS voyageur_email,
+                       d.date_heure_depart, d.statut AS depart_statut,
+                       t.ville_depart, t.ville_arrivee, t.distance_km,
+                       t.duree_estimee_minutes, t.tarif AS tarif_unitaire,
+                       v.immatriculation, v.marque, v.modele,
+                       u.nom AS utilisateur_nom, u.prenom AS utilisateur_prenom
+                FROM reservations r
+                JOIN voyageurs vo ON vo.id = r.voyageur_id
+                JOIN departs d ON d.id = r.depart_id
+                JOIN trajets t ON t.id = d.trajet_id
+                JOIN vehicules v ON v.id = d.vehicule_id
+                JOIN utilisateurs u ON u.id = r.utilisateur_id";
     }
 }
