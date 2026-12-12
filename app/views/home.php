@@ -31,8 +31,13 @@
 
 <section aria-labelledby="list-title">
     <h2 id="list-title">Voyageurs enregistrés (<?= $total ?>)</h2>
+    <form action="/voyageurs" method="get" data-debounce-search>
+        <label for="q">Rechercher un voyageur</label>
+        <input id="q" name="q" type="search" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="Nom, prénom, téléphone ou e-mail">
+        <button type="submit">Rechercher</button>
+    </form>
     <?php if ($voyageurs === []): ?>
-        <p>Aucun voyageur enregistré pour le moment.</p>
+        <p>Aucun voyageur ne correspond à cette recherche.</p>
     <?php else: ?>
         <div class="table-wrap">
             <table>
@@ -59,10 +64,11 @@
         </div>
     <?php endif; ?>
     <?php if ($pages > 1): ?>
+        <?php $searchParameter = ($search ?? '') === '' ? '' : '&q=' . rawurlencode($search); ?>
         <nav class="pagination" aria-label="Pagination des voyageurs">
-            <?php if ($page > 1): ?><a href="/voyageurs?page=<?= $page - 1 ?>">Précédent</a><?php endif; ?>
+            <?php if ($page > 1): ?><a href="/voyageurs?page=<?= $page - 1 ?><?= $searchParameter ?>">Précédent</a><?php endif; ?>
             <span>Page <?= $page ?> sur <?= $pages ?></span>
-            <?php if ($page < $pages): ?><a href="/voyageurs?page=<?= $page + 1 ?>">Suivant</a><?php endif; ?>
+            <?php if ($page < $pages): ?><a href="/voyageurs?page=<?= $page + 1 ?><?= $searchParameter ?>">Suivant</a><?php endif; ?>
         </nav>
     <?php endif; ?>
 </section>

@@ -1,3 +1,22 @@
+document.querySelectorAll('form[data-debounce-search]').forEach((form) => {
+    const searchField = form.querySelector('input[name="q"]');
+    if (!searchField) {
+        return;
+    }
+
+    let timeoutId;
+    searchField.addEventListener('input', () => {
+        window.clearTimeout(timeoutId);
+        timeoutId = window.setTimeout(() => {
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
+        }, 350);
+    });
+});
+
 document.querySelectorAll('form[data-loading]').forEach((form) => {
     form.addEventListener('submit', (event) => {
         const confirmation = form.dataset.confirm;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\ListFilters;
 use App\Models\Voyageur;
 use Flight;
 use PDOException;
@@ -21,11 +22,12 @@ class VoyageurController
         }
 
         $model = new Voyageur(Flight::db());
-        $total = $model->count();
+        $search = ListFilters::text(Flight::request()->query->q ?? '');
+        $total = $model->count($search);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $requestedPage = filter_var(Flight::request()->query->page ?? 1, FILTER_VALIDATE_INT);
-        $page = max(1, min($pages, $requestedPage === false ? 1 : $requestedPage));
-        $list = $model->paginate($page, self::PER_PAGE);
+        $requestedPage = ListFilters::positiveInt(Flight::request()->query->page ?? 1);
+        $page = max(1, min($pages, $requestedPage));
+        $list = $model->paginate($page, self::PER_PAGE, $search);
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
@@ -34,6 +36,7 @@ class VoyageurController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
+            'search' => $search,
             'errors' => [],
             'old' => [],
             'csrfToken' => Auth::csrfToken(),
@@ -88,6 +91,7 @@ class VoyageurController
                 'page' => 1,
                 'pages' => max(1, (int) ceil($list['total'] / self::PER_PAGE)),
                 'total' => $list['total'],
+                'search' => '',
                 'errors' => $errors,
                 'old' => $values,
                 'csrfToken' => Auth::csrfToken(),
