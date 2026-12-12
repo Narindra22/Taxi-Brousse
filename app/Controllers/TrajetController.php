@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\ListFilters;
+use App\Core\Text;
 use App\Models\Trajet;
 use Flight;
 
@@ -174,7 +175,7 @@ class TrajetController
         $errors = [];
 
         foreach (['ville_depart' => 'La ville de départ', 'ville_arrivee' => 'La ville d’arrivée'] as $field => $label) {
-            if ($values[$field] === '' || strlen($values[$field]) > 100) {
+            if ($values[$field] === '' || Text::length($values[$field]) > 100) {
                 $errors[$field] = $label . ' est obligatoire (100 caractères maximum).';
             }
         }

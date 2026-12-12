@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Text;
 use App\Models\Vehicule;
 use Flight;
 use PDOException;
@@ -181,11 +182,11 @@ class VehiculeController
         ];
         $errors = [];
 
-        if ($values['immatriculation'] === '' || strlen($values['immatriculation']) > 20) {
+        if ($values['immatriculation'] === '' || Text::length($values['immatriculation']) > 20) {
             $errors['immatriculation'] = 'L’immatriculation est obligatoire (20 caractères maximum).';
         }
         foreach (['marque', 'modele'] as $field) {
-            if (strlen($values[$field]) > 100) {
+            if (Text::length($values[$field]) > 100) {
                 $errors[$field] = '100 caractères maximum.';
             }
         }

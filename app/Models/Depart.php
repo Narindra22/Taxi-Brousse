@@ -136,7 +136,8 @@ class Depart
         $statement = $this->db->prepare(
             "SELECT 1 FROM departs
              WHERE vehicule_id = :vehicule_id
-               AND date_heure_depart = :date_heure_depart
+               AND substr(replace(date_heure_depart, 'T', ' '), 1, 16)
+                   = substr(replace(:date_heure_depart, 'T', ' '), 1, 16)
                AND statut <> 'ANNULE'
                AND id <> :except_id
              LIMIT 1"
