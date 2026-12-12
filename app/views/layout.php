@@ -31,6 +31,6 @@
         </nav>
         <?= $body_content ?? '' ?>
     </main>
-    <script src="/assets/js/app.js?v=3"></script>
+    <script src="/assets/js/app.js?v=6"></script>
 </body>
 </html>
