@@ -19,12 +19,12 @@
     <?php if (isset($errors['capacite'])): ?><p class="error" role="alert"><?= htmlspecialchars($errors['capacite'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 
     <label for="statut">Statut</label>
-    <select id="statut" name="statut" required>
+    <select id="statut" name="statut" required <?= isset($errors['statut']) ? 'aria-describedby="statut_error"' : '' ?>>
         <option value="DISPONIBLE" <?= $values['statut'] === 'DISPONIBLE' ? 'selected' : '' ?>>Disponible</option>
         <option value="EN_MAINTENANCE" <?= $values['statut'] === 'EN_MAINTENANCE' ? 'selected' : '' ?>>En maintenance</option>
         <option value="INACTIF" <?= $values['statut'] === 'INACTIF' ? 'selected' : '' ?>>Inactif</option>
     </select>
-    <?php if (isset($errors['statut'])): ?><p class="error" role="alert"><?= htmlspecialchars($errors['statut'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+    <?php if (isset($errors['statut'])): ?><p id="statut_error" class="error" role="alert"><?= htmlspecialchars($errors['statut'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 
     <button type="submit">Enregistrer</button>
     <a href="/vehicules">Annuler</a>

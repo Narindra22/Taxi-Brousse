@@ -19,14 +19,21 @@ document.querySelectorAll('form[data-debounce-search]').forEach((form) => {
 
 document.querySelectorAll('form[data-loading]').forEach((form) => {
     form.addEventListener('submit', (event) => {
+        if (form.dataset.submitting === 'true') {
+            event.preventDefault();
+            return;
+        }
+
         const confirmation = form.dataset.confirm;
         if (confirmation && !window.confirm(confirmation)) {
             event.preventDefault();
             return;
         }
 
+        form.dataset.submitting = 'true';
+
         const submitter = event.submitter;
-        if (submitter instanceof HTMLButtonElement && submitter.name) {
+        if (submitter && submitter.name) {
             const submittedValue = document.createElement('input');
             submittedValue.type = 'hidden';
             submittedValue.name = submitter.name;
@@ -34,11 +41,19 @@ document.querySelectorAll('form[data-loading]').forEach((form) => {
             form.append(submittedValue);
         }
 
-        const button = form.querySelector('button[type="submit"]');
-        if (button) {
+        event.preventDefault();
+        const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+        submitButtons.forEach((button) => {
             button.disabled = true;
-            button.textContent = 'En cours…';
-        }
+            if (button.tagName.toLowerCase() === 'input') {
+                button.value = 'En cours…';
+            } else {
+                button.textContent = 'En cours…';
+            }
+        });
         form.setAttribute('aria-busy', 'true');
+
+        // Let the browser paint the loading state before navigating away.
+        window.setTimeout(() => form.submit(), 500);
     });
 });
