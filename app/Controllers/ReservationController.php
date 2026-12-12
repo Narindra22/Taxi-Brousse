@@ -11,7 +11,68 @@ use Flight;
 
 class ReservationController
 {
-    private const ROLES = ['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'];
+    private const ROLES = ['UTILISATEUR', 'GESTIONNAIRE'];
+    private const STATUS_ROLES = ['GESTIONNAIRE'];
+
+    public static function index(): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+
+        Flight::render('reservations', [
+            'reservations' => (new Reservation(Flight::db()))->allWithDetails(),
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Réservations - Taxi-Brousse Manager']);
+    }
+
+    public static function show(string $id): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+
+        $reservationId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $reservation = $reservationId === false
+            ? false
+            : (new Reservation(Flight::db()))->findWithDetails($reservationId);
+        if ($reservation === false) {
+            Flight::response()->status(404);
+            Flight::render('not_found', [], 'body_content');
+            Flight::render('layout', ['title' => 'Réservation introuvable - Taxi-Brousse Manager']);
+            return;
+        }
+
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+        Flight::render('reservation_show', [
+            'reservation' => $reservation,
+            'flash' => $flash,
+            'csrfToken' => Auth::csrfToken(),
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Fiche réservation - Taxi-Brousse Manager']);
+    }
+
+    public static function changeStatus(string $id): void
+    {
+        if (!Auth::requireRoles(self::STATUS_ROLES)) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $reservationId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $newStatus = trim((string) (Flight::request()->data->statut ?? ''));
+        $updated = $reservationId !== false
+            && (new Reservation(Flight::db()))->transitionStatus($reservationId, $newStatus);
+
+        $_SESSION['flash'] = $updated
+            ? ['type' => 'success', 'message' => 'Le statut de la réservation a été mis à jour.']
+            : ['type' => 'error', 'message' => 'Cette transition de statut est invalide ou la réservation est introuvable.'];
+        Flight::redirect($reservationId === false ? '/reservations' : '/reservations/' . $reservationId);
+    }
 
     public static function createForm(): void
     {
