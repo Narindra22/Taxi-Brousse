@@ -8,12 +8,20 @@ final class Text
 {
     public static function length(string $value): int
     {
-        if (function_exists('mb_strlen')) {
-            return mb_strlen($value, 'UTF-8');
+        if (function_exists('iconv')) {
+            $utf16 = iconv('UTF-8', 'UTF-16LE', $value);
+            if ($utf16 !== false) {
+                return intdiv(strlen($utf16), 2);
+            }
         }
 
         $length = preg_match_all('/./us', $value);
+        $supplementaryCharacters = preg_match_all('/[\x{10000}-\x{10FFFF}]/u', $value);
 
-        return $length === false ? strlen($value) : $length;
+        if ($length === false || $supplementaryCharacters === false) {
+            return strlen($value);
+        }
+
+        return $length + $supplementaryCharacters;
     }
 }
