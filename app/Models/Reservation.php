@@ -11,6 +11,12 @@ use Throwable;
 /** Data access and atomic capacity checks for reservations. */
 class Reservation
 {
+    private const ALLOWED_TRANSITIONS = [
+        'EN_ATTENTE' => ['CONFIRMEE', 'ANNULEE'],
+        'CONFIRMEE' => ['ANNULEE'],
+        'ANNULEE' => [],
+    ];
+
     public function __construct(private PDO $db)
     {
     }
@@ -107,6 +113,39 @@ class Reservation
                 $this->db->exec('ROLLBACK');
             }
 
+            throw $exception;
+        }
+    }
+
+    /** Change a reservation status only when the requested transition is allowed. */
+    public function transitionStatus(int $reservationId, string $newStatus): bool
+    {
+        if (!array_key_exists($newStatus, self::ALLOWED_TRANSITIONS)) {
+            return false;
+        }
+
+        $this->db->exec('BEGIN IMMEDIATE');
+        $transactionOpen = true;
+        try {
+            $statement = $this->db->prepare('SELECT statut FROM reservations WHERE id = :id');
+            $statement->execute(['id' => $reservationId]);
+            $currentStatus = $statement->fetchColumn();
+
+            if ($currentStatus === false || !in_array($newStatus, self::ALLOWED_TRANSITIONS[$currentStatus] ?? [], true)) {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+                return false;
+            }
+
+            $update = $this->db->prepare('UPDATE reservations SET statut = :statut WHERE id = :id');
+            $update->execute(['statut' => $newStatus, 'id' => $reservationId]);
+            $this->db->exec('COMMIT');
+            $transactionOpen = false;
+            return true;
+        } catch (Throwable $exception) {
+            if ($transactionOpen) {
+                $this->db->exec('ROLLBACK');
+            }
             throw $exception;
         }
     }

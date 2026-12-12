@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Models\Reservation;
+use App\Models\Voyageur;
+use Flight;
+
+class ReservationController
+{
+    private const ROLES = ['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'];
+    private const STATUS_ROLES = ['GESTIONNAIRE', 'ADMINISTRATEUR'];
+
+    public static function changeStatus(string $id): void
+    {
+        if (!Auth::requireRoles(self::STATUS_ROLES)) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $reservationId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $newStatus = trim((string) (Flight::request()->data->statut ?? ''));
+        $updated = $reservationId !== false
+            && (new Reservation(Flight::db()))->transitionStatus($reservationId, $newStatus);
+
+        $_SESSION['flash'] = $updated
+            ? ['type' => 'success', 'message' => 'Le statut de la réservation a été mis à jour.']
+            : ['type' => 'error', 'message' => 'Cette transition de statut est invalide ou la réservation est introuvable.'];
+        Flight::redirect('/reservations/nouvelle');
+    }
+
+    public static function createForm(): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+
+        self::renderForm(self::emptyValues(), []);
+    }
+
+    public static function store(): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $model = new Reservation(Flight::db());
+        [$values, $errors, $voyageurId, $departId, $nombrePlaces, $depart] = self::validatedInput($model);
+        if ($errors !== []) {
+            self::renderForm($values, $errors);
+            return;
+        }
+
+        $user = Auth::user();
+        if ($user === null) {
+            Flight::redirect('/connexion');
+            return;
+        }
+
+        $tarifUnitaire = (int) $depart['tarif'];
+        $montantTotal = $tarifUnitaire * $nombrePlaces;
+        $result = $model->createIfSeatsAvailable(
+            $voyageurId,
+            $departId,
+            $user['id'],
+            $nombrePlaces,
+            $montantTotal
+        );
+        if ($result['status'] !== 'created') {
+            if ($result['status'] === 'not_enough_seats') {
+                $errors['nombre_places'] = 'Il ne reste que ' . $result['available_seats'] . ' place(s) pour ce départ.';
+            } else {
+                $errors['depart_id'] = 'Ce départ n’est plus réservable.';
+            }
+            self::renderForm($values, $errors);
+            return;
+        }
+
+        $_SESSION['flash'] = [
+            'type' => 'success',
+            'message' => 'La réservation a été enregistrée pour ' . number_format($montantTotal, 0, ',', ' ') . ' Ar.',
+        ];
+        Flight::redirect('/reservations/nouvelle');
+    }
+
+    /**
+     * @return array{
+     *   0: array{voyageur_id:string,depart_id:string,nombre_places:string},
+     *   1: array<string,string>,
+     *   2: int,
+     *   3: int,
+     *   4: int,
+     *   5: array<string,mixed>|false
+     * }
+     */
+    private static function validatedInput(Reservation $model): array
+    {
+        $request = Flight::request()->data;
+        $values = [
+            'voyageur_id' => trim((string) ($request->voyageur_id ?? '')),
+            'depart_id' => trim((string) ($request->depart_id ?? '')),
+            'nombre_places' => trim((string) ($request->nombre_places ?? '')),
+        ];
+        $errors = [];
+
+        $voyageurId = filter_var($values['voyageur_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($voyageurId === false || (new Voyageur(Flight::db()))->find($voyageurId) === false) {
+            $errors['voyageur_id'] = 'Sélectionnez un voyageur existant.';
+            $voyageurId = 0;
+        }
+
+        $departId = filter_var($values['depart_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $depart = $departId === false ? false : $model->departDisponible($departId);
+        if ($depart === false) {
+            $errors['depart_id'] = 'Sélectionnez un départ programmé et disponible.';
+            $departId = 0;
+        } else {
+            $availableSeats = $model->availableSeats($departId);
+            if ($availableSeats === null) {
+                $errors['depart_id'] = 'Sélectionnez un départ programmé et disponible.';
+                $depart = false;
+                $departId = 0;
+            } else {
+                $depart['places_disponibles'] = $availableSeats;
+            }
+        }
+
+        $nombrePlaces = filter_var($values['nombre_places'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($nombrePlaces === false) {
+            $errors['nombre_places'] = 'Le nombre de places doit être un entier supérieur à zéro.';
+            $nombrePlaces = 0;
+        } elseif ($depart !== false && $nombrePlaces > (int) $depart['places_disponibles']) {
+            $errors['nombre_places'] = 'Il ne reste que ' . (int) $depart['places_disponibles'] . ' place(s) pour ce départ.';
+        }
+        if (
+            $depart !== false
+            && $nombrePlaces > 0
+            && (int) $depart['tarif'] > 0
+            && $nombrePlaces > intdiv(PHP_INT_MAX, (int) $depart['tarif'])
+        ) {
+            $errors['nombre_places'] = 'Le montant total dépasse la valeur maximale autorisée.';
+        }
+
+        return [$values, $errors, $voyageurId, $departId, $nombrePlaces, $depart];
+    }
+
+    /** @return array{voyageur_id:string,depart_id:string,nombre_places:string} */
+    private static function emptyValues(): array
+    {
+        return ['voyageur_id' => '', 'depart_id' => '', 'nombre_places' => '1'];
+    }
+
+    /** @param array{voyageur_id:string,depart_id:string,nombre_places:string} $values
+     *  @param array<string,string> $errors
+     */
+    private static function renderForm(array $values, array $errors): void
+    {
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+
+        $model = new Reservation(Flight::db());
+        Flight::render('reservation_form', [
+            'values' => $values,
+            'errors' => $errors,
+            'voyageurs' => (new Voyageur(Flight::db()))->all(),
+            'departs' => $model->departsDisponibles(),
+            'csrfToken' => Auth::csrfToken(),
+            'flash' => $flash,
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Nouvelle réservation - Taxi-Brousse Manager']);
+    }
+}
