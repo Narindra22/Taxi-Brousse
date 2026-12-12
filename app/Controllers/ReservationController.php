@@ -11,8 +11,8 @@ use Flight;
 
 class ReservationController
 {
-    private const ROLES = ['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'];
-    private const STATUS_ROLES = ['GESTIONNAIRE', 'ADMINISTRATEUR'];
+    private const ROLES = ['UTILISATEUR', 'GESTIONNAIRE'];
+    private const STATUS_ROLES = ['GESTIONNAIRE'];
 
     public static function index(): void
     {

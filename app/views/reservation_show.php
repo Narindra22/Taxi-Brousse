@@ -39,7 +39,7 @@
 </section>
 
 <?php $currentUser = \App\Core\Auth::user(); ?>
-<?php if (in_array($currentUser['role'] ?? '', ['GESTIONNAIRE', 'ADMINISTRATEUR'], true) && $reservation['statut'] !== 'ANNULEE'): ?>
+<?php if (($currentUser['role'] ?? '') === 'GESTIONNAIRE' && $reservation['statut'] !== 'ANNULEE'): ?>
     <section aria-labelledby="status-title">
         <h2 id="status-title">Mettre à jour le statut</h2>
         <form action="/reservations/<?= (int) $reservation['id'] ?>/statut" method="post" data-loading>

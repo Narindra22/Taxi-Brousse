@@ -14,7 +14,7 @@
             <?php $currentUser = \App\Core\Auth::user(); ?>
             <?php if ($currentUser !== null): ?>
                 <a href="/voyageurs">Voyageurs</a>
-                <a href="/reservations">Réservations</a>
+                <?php if (in_array($currentUser['role'], ['UTILISATEUR', 'GESTIONNAIRE'], true)): ?><a href="/reservations">Réservations</a><?php endif; ?>
                 <span><?= htmlspecialchars($currentUser['prenom'] . ' ' . $currentUser['nom'] . ' — ' . $currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/vehicules">Véhicules</a><?php endif; ?>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/trajets/nouveau">Nouveau trajet</a><?php endif; ?>
