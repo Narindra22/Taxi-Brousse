@@ -12,9 +12,25 @@ class Voyageur
     {
     }
 
-    public function count(): int
+    public function count(string $query = ''): int
     {
-        return (int) $this->db->query('SELECT COUNT(*) FROM voyageurs')->fetchColumn();
+        if ($query === '') {
+            return (int) $this->db->query('SELECT COUNT(*) FROM voyageurs')->fetchColumn();
+        }
+
+        $statement = $this->db->prepare(
+            'SELECT COUNT(*) FROM voyageurs
+             WHERE nom LIKE :nom OR prenom LIKE :prenom OR telephone LIKE :telephone OR email LIKE :email'
+        );
+        $needle = '%' . $query . '%';
+        $statement->execute([
+            'nom' => $needle,
+            'prenom' => $needle,
+            'telephone' => $needle,
+            'email' => $needle,
+        ]);
+
+        return (int) $statement->fetchColumn();
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -30,14 +46,23 @@ class Voyageur
     }
 
     /** @return array{items: array<int, array<string, mixed>>, total: int} */
-    public function paginate(int $page, int $perPage = 10): array
+    public function paginate(int $page, int $perPage = 10, string $query = ''): array
     {
-        $total = (int) $this->db->query('SELECT COUNT(*) FROM voyageurs')->fetchColumn();
+        $total = $this->count($query);
         $offset = ($page - 1) * $perPage;
-        $statement = $this->db->prepare(
-            'SELECT id, nom, prenom, telephone, email, cree_le
-             FROM voyageurs ORDER BY id DESC LIMIT :limit OFFSET :offset'
-        );
+        $sql = 'SELECT id, nom, prenom, telephone, email, cree_le FROM voyageurs';
+        if ($query !== '') {
+            $sql .= ' WHERE nom LIKE :nom OR prenom LIKE :prenom OR telephone LIKE :telephone OR email LIKE :email';
+        }
+        $sql .= ' ORDER BY id DESC LIMIT :limit OFFSET :offset';
+        $statement = $this->db->prepare($sql);
+        if ($query !== '') {
+            $needle = '%' . $query . '%';
+            $statement->bindValue(':nom', $needle, PDO::PARAM_STR);
+            $statement->bindValue(':prenom', $needle, PDO::PARAM_STR);
+            $statement->bindValue(':telephone', $needle, PDO::PARAM_STR);
+            $statement->bindValue(':email', $needle, PDO::PARAM_STR);
+        }
         $statement->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
         $statement->execute();

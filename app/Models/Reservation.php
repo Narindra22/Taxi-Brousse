@@ -21,10 +21,58 @@ class Reservation
     {
     }
 
-    /** @return list<array<string, mixed>> */
-    public function allWithDetails(): array
+    /** @param array{q?:string,statut?:string,date_debut?:string,date_fin?:string,trajet_id?:int,sort?:string,direction?:string} $filters
+     *  @return list<array<string, mixed>>
+     */
+    public function allWithDetails(array $filters = []): array
     {
-        $statement = $this->db->query($this->detailsSql() . ' ORDER BY d.date_heure_depart DESC, r.id DESC');
+        $sortColumns = [
+            'date' => 'd.date_heure_depart',
+            'voyageur' => 'vo.nom',
+            'trajet' => 't.ville_depart',
+            'montant' => 'r.montant_total',
+            'statut' => 'r.statut',
+        ];
+        $sortColumn = $sortColumns[$filters['sort'] ?? 'date'] ?? 'd.date_heure_depart';
+        $direction = ($filters['direction'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
+        $where = [];
+        $parameters = [];
+
+        if (($filters['q'] ?? '') !== '') {
+            $where[] = '(vo.nom LIKE :voyageur_nom OR vo.prenom LIKE :voyageur_prenom
+                        OR (vo.prenom || \' \' || vo.nom) LIKE :voyageur_complet
+                        OR t.ville_depart LIKE :ville_depart OR t.ville_arrivee LIKE :ville_arrivee)';
+            $needle = '%' . $filters['q'] . '%';
+            $parameters['voyageur_nom'] = $needle;
+            $parameters['voyageur_prenom'] = $needle;
+            $parameters['voyageur_complet'] = $needle;
+            $parameters['ville_depart'] = $needle;
+            $parameters['ville_arrivee'] = $needle;
+        }
+        if (($filters['statut'] ?? 'tous') !== 'tous') {
+            $where[] = 'r.statut = :statut';
+            $parameters['statut'] = $filters['statut'];
+        }
+        if (($filters['date_debut'] ?? '') !== '') {
+            $where[] = 'substr(d.date_heure_depart, 1, 10) >= :date_debut';
+            $parameters['date_debut'] = $filters['date_debut'];
+        }
+        if (($filters['date_fin'] ?? '') !== '') {
+            $where[] = 'substr(d.date_heure_depart, 1, 10) <= :date_fin';
+            $parameters['date_fin'] = $filters['date_fin'];
+        }
+        if (($filters['trajet_id'] ?? 0) > 0) {
+            $where[] = 'd.trajet_id = :trajet_id';
+            $parameters['trajet_id'] = $filters['trajet_id'];
+        }
+
+        $sql = $this->detailsSql();
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= " ORDER BY $sortColumn $direction, r.id DESC";
+        $statement = $this->db->prepare($sql);
+        $statement->execute($parameters);
 
         return $statement->fetchAll();
     }

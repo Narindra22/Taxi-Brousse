@@ -12,6 +12,63 @@ class Depart
     {
     }
 
+    /** @param array{q?:string,statut?:string,date_debut?:string,date_fin?:string,trajet_id?:int,sort?:string,direction?:string} $filters
+     *  @return list<array<string, mixed>>
+     */
+    public function all(array $filters = []): array
+    {
+        $sortColumns = [
+            'date' => 'd.date_heure_depart',
+            'depart' => 't.ville_depart',
+            'arrivee' => 't.ville_arrivee',
+            'statut' => 'd.statut',
+            'vehicule' => 'v.immatriculation',
+        ];
+        $sortColumn = $sortColumns[$filters['sort'] ?? 'date'] ?? 'd.date_heure_depart';
+        $direction = ($filters['direction'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
+        $where = [];
+        $parameters = [];
+
+        if (($filters['q'] ?? '') !== '') {
+            $where[] = '(t.ville_depart LIKE :ville_depart OR t.ville_arrivee LIKE :ville_arrivee)';
+            $needle = '%' . $filters['q'] . '%';
+            $parameters['ville_depart'] = $needle;
+            $parameters['ville_arrivee'] = $needle;
+        }
+        if (($filters['statut'] ?? 'tous') !== 'tous') {
+            $where[] = 'd.statut = :statut';
+            $parameters['statut'] = $filters['statut'];
+        }
+        if (($filters['date_debut'] ?? '') !== '') {
+            $where[] = 'substr(d.date_heure_depart, 1, 10) >= :date_debut';
+            $parameters['date_debut'] = $filters['date_debut'];
+        }
+        if (($filters['date_fin'] ?? '') !== '') {
+            $where[] = 'substr(d.date_heure_depart, 1, 10) <= :date_fin';
+            $parameters['date_fin'] = $filters['date_fin'];
+        }
+        if (($filters['trajet_id'] ?? 0) > 0) {
+            $where[] = 'd.trajet_id = :trajet_id';
+            $parameters['trajet_id'] = $filters['trajet_id'];
+        }
+
+        $sql = "SELECT d.id, d.trajet_id, d.vehicule_id, d.date_heure_depart, d.statut,
+                       t.ville_depart, t.ville_arrivee, t.tarif,
+                       v.immatriculation, v.marque, v.modele, v.capacite
+                FROM departs d
+                JOIN trajets t ON t.id = d.trajet_id
+                JOIN vehicules v ON v.id = d.vehicule_id";
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= " ORDER BY $sortColumn $direction, d.id ASC";
+
+        $statement = $this->db->prepare($sql);
+        $statement->execute($parameters);
+
+        return $statement->fetchAll();
+    }
+
     /** @return array<string, mixed>|false */
     public function find(int $id): array|false
     {

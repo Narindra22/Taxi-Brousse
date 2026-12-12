@@ -11,6 +11,7 @@
         <nav class="navigation" aria-label="Navigation principale">
             <a href="/">Taxi-Brousse</a>
             <a href="/trajets">Trajets</a>
+            <a href="/departs">Départs</a>
             <?php $currentUser = \App\Core\Auth::user(); ?>
             <?php if ($currentUser !== null): ?>
                 <a href="/voyageurs">Voyageurs</a>
@@ -31,6 +32,6 @@
         </nav>
         <?= $body_content ?? '' ?>
     </main>
-    <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/app.js?v=3"></script>
 </body>
 </html>

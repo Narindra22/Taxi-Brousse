@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\ListFilters;
 use App\Models\Depart;
+use App\Models\Trajet;
 use DateTimeImmutable;
 use Flight;
 
@@ -13,6 +15,27 @@ class DepartController
 {
     private const MANAGER_ROLES = ['GESTIONNAIRE', 'ADMINISTRATEUR'];
     private const STATUSES = ['PROGRAMME', 'ANNULE', 'TERMINE'];
+
+    public static function index(): void
+    {
+        $query = Flight::request()->query;
+        $filters = [
+            'q' => ListFilters::text($query->q ?? ''),
+            'statut' => ListFilters::choice($query->statut ?? null, ['tous', ...self::STATUSES], 'tous'),
+            'date_debut' => ListFilters::date($query->date_debut ?? ''),
+            'date_fin' => ListFilters::date($query->date_fin ?? ''),
+            'trajet_id' => ListFilters::positiveInt($query->trajet_id ?? null),
+            'sort' => ListFilters::choice($query->sort ?? null, ['date', 'depart', 'arrivee', 'statut', 'vehicule'], 'date'),
+            'direction' => ListFilters::choice($query->direction ?? null, ['asc', 'desc'], 'asc'),
+        ];
+
+        Flight::render('departs', [
+            'departs' => (new Depart(Flight::db()))->all($filters),
+            'trajets' => (new Trajet(Flight::db()))->options(),
+            'filters' => $filters,
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Départs - Taxi-Brousse Manager']);
+    }
 
     public static function createForm(): void
     {

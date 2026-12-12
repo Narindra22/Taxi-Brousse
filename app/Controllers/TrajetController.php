@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\ListFilters;
 use App\Models\Trajet;
 use Flight;
 
@@ -14,8 +15,17 @@ class TrajetController
 
     public static function index(): void
     {
+        $query = Flight::request()->query;
+        $filters = [
+            'q' => ListFilters::text($query->q ?? ''),
+            'actif' => ListFilters::choice($query->actif ?? null, ['tous', '1', '0'], 'tous'),
+            'sort' => ListFilters::choice($query->sort ?? null, ['depart', 'arrivee', 'tarif', 'distance'], 'depart'),
+            'direction' => ListFilters::choice($query->direction ?? null, ['asc', 'desc'], 'asc'),
+        ];
+
         Flight::render('trajets', [
-            'trajets' => (new Trajet(Flight::db()))->all(),
+            'trajets' => (new Trajet(Flight::db()))->all($filters),
+            'filters' => $filters,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Trajets - Taxi-Brousse Manager']);
     }

@@ -12,13 +12,51 @@ class Trajet
     {
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function all(): array
+    /** @param array{q?:string,actif?:string,sort?:string,direction?:string} $filters
+     *  @return array<int, array<string, mixed>>
+     */
+    public function all(array $filters = []): array
+    {
+        $sortColumns = [
+            'depart' => 'ville_depart',
+            'arrivee' => 'ville_arrivee',
+            'tarif' => 'tarif',
+            'distance' => 'distance_km',
+        ];
+        $sortColumn = $sortColumns[$filters['sort'] ?? 'depart'] ?? 'ville_depart';
+        $direction = ($filters['direction'] ?? 'asc') === 'desc' ? 'DESC' : 'ASC';
+        $where = [];
+        $parameters = [];
+
+        if (($filters['q'] ?? '') !== '') {
+            $where[] = '(ville_depart LIKE :ville_depart OR ville_arrivee LIKE :ville_arrivee)';
+            $needle = '%' . $filters['q'] . '%';
+            $parameters['ville_depart'] = $needle;
+            $parameters['ville_arrivee'] = $needle;
+        }
+        if (($filters['actif'] ?? 'tous') !== 'tous') {
+            $where[] = 'actif = :actif';
+            $parameters['actif'] = $filters['actif'] === '1' ? 1 : 0;
+        }
+
+        $sql = 'SELECT id, ville_depart, ville_arrivee, distance_km, tarif, actif FROM trajets';
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $sql .= " ORDER BY $sortColumn $direction, id ASC";
+
+        $statement = $this->db->prepare($sql);
+        $statement->execute($parameters);
+
+        return $statement->fetchAll();
+    }
+
+    /** @return list<array{id:int,libelle:string}> */
+    public function options(): array
     {
         $statement = $this->db->query(
-            'SELECT id, ville_depart, ville_arrivee, distance_km, tarif, actif
-             FROM trajets
-             ORDER BY ville_depart, ville_arrivee'
+            "SELECT id, ville_depart || ' → ' || ville_arrivee AS libelle
+             FROM trajets ORDER BY ville_depart, ville_arrivee, id"
         );
 
         return $statement->fetchAll();

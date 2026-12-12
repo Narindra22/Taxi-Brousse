@@ -1,8 +1,49 @@
 <h1>Réservations</h1>
 <p>Consultez les voyageurs, les départs et les trajets réservés.</p>
 
+<form action="/reservations" method="get" data-debounce-search>
+    <label for="q">Rechercher un voyageur ou une ville</label>
+    <input id="q" name="q" type="search" value="<?= htmlspecialchars($filters['q'], ENT_QUOTES, 'UTF-8') ?>" placeholder="Nom, prénom ou ville">
+
+    <label for="statut">Statut</label>
+    <select id="statut" name="statut">
+        <option value="tous" <?= $filters['statut'] === 'tous' ? 'selected' : '' ?>>Tous les statuts</option>
+        <option value="EN_ATTENTE" <?= $filters['statut'] === 'EN_ATTENTE' ? 'selected' : '' ?>>En attente</option>
+        <option value="CONFIRMEE" <?= $filters['statut'] === 'CONFIRMEE' ? 'selected' : '' ?>>Confirmée</option>
+        <option value="ANNULEE" <?= $filters['statut'] === 'ANNULEE' ? 'selected' : '' ?>>Annulée</option>
+    </select>
+
+    <label for="date_debut">Départ à partir du</label>
+    <input id="date_debut" name="date_debut" type="date" value="<?= htmlspecialchars($filters['date_debut'], ENT_QUOTES, 'UTF-8') ?>">
+    <label for="date_fin">Départ jusqu'au</label>
+    <input id="date_fin" name="date_fin" type="date" value="<?= htmlspecialchars($filters['date_fin'], ENT_QUOTES, 'UTF-8') ?>">
+
+    <label for="trajet_id">Trajet</label>
+    <select id="trajet_id" name="trajet_id">
+        <option value="0">Tous les trajets</option>
+        <?php foreach ($trajets as $trajet): ?>
+            <option value="<?= (int) $trajet['id'] ?>" <?= $filters['trajet_id'] === (int) $trajet['id'] ? 'selected' : '' ?>><?= htmlspecialchars($trajet['libelle'], ENT_QUOTES, 'UTF-8') ?></option>
+        <?php endforeach; ?>
+    </select>
+
+    <label for="sort">Trier par</label>
+    <select id="sort" name="sort">
+        <option value="date" <?= $filters['sort'] === 'date' ? 'selected' : '' ?>>Date de départ</option>
+        <option value="voyageur" <?= $filters['sort'] === 'voyageur' ? 'selected' : '' ?>>Voyageur</option>
+        <option value="trajet" <?= $filters['sort'] === 'trajet' ? 'selected' : '' ?>>Trajet</option>
+        <option value="montant" <?= $filters['sort'] === 'montant' ? 'selected' : '' ?>>Montant</option>
+        <option value="statut" <?= $filters['sort'] === 'statut' ? 'selected' : '' ?>>Statut</option>
+    </select>
+    <label for="direction">Ordre</label>
+    <select id="direction" name="direction">
+        <option value="asc" <?= $filters['direction'] === 'asc' ? 'selected' : '' ?>>Croissant</option>
+        <option value="desc" <?= $filters['direction'] === 'desc' ? 'selected' : '' ?>>Décroissant</option>
+    </select>
+    <button type="submit">Appliquer</button>
+</form>
+
 <?php if ($reservations === []): ?>
-    <p>Aucune réservation n'est enregistrée pour le moment.</p>
+    <p>Aucune réservation ne correspond à ces critères.</p>
 <?php else: ?>
     <div class="table-wrap">
         <table>

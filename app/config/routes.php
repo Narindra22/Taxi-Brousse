@@ -22,6 +22,7 @@ Flight::route('GET /trajets/@id/modifier', [TrajetController::class, 'editForm']
 Flight::route('POST /trajets/@id/modifier', [TrajetController::class, 'update']);
 Flight::route('GET /trajets/@id', [TrajetController::class, 'show']);
 Flight::route('GET /departs/nouveau', [DepartController::class, 'createForm']);
+Flight::route('GET /departs', [DepartController::class, 'index']);
 Flight::route('POST /departs/nouveau', [DepartController::class, 'store']);
 Flight::route('GET /departs/@id/modifier', [DepartController::class, 'editForm']);
 Flight::route('POST /departs/@id/modifier', [DepartController::class, 'update']);

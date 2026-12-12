@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\ListFilters;
 use App\Models\Reservation;
+use App\Models\Trajet;
 use App\Models\Voyageur;
 use Flight;
 
@@ -20,8 +22,21 @@ class ReservationController
             return;
         }
 
+        $query = Flight::request()->query;
+        $filters = [
+            'q' => ListFilters::text($query->q ?? ''),
+            'statut' => ListFilters::choice($query->statut ?? null, ['tous', 'EN_ATTENTE', 'CONFIRMEE', 'ANNULEE'], 'tous'),
+            'date_debut' => ListFilters::date($query->date_debut ?? ''),
+            'date_fin' => ListFilters::date($query->date_fin ?? ''),
+            'trajet_id' => ListFilters::positiveInt($query->trajet_id ?? null),
+            'sort' => ListFilters::choice($query->sort ?? null, ['date', 'voyageur', 'trajet', 'montant', 'statut'], 'date'),
+            'direction' => ListFilters::choice($query->direction ?? null, ['asc', 'desc'], 'desc'),
+        ];
+
         Flight::render('reservations', [
-            'reservations' => (new Reservation(Flight::db()))->allWithDetails(),
+            'reservations' => (new Reservation(Flight::db()))->allWithDetails($filters),
+            'trajets' => (new Trajet(Flight::db()))->options(),
+            'filters' => $filters,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Réservations - Taxi-Brousse Manager']);
     }
