@@ -193,6 +193,64 @@ class Reservation
         }
     }
 
+    /**
+     * Cancels a reservation if the acting user owns it or can manage all reservations.
+     *
+     * @return 'cancelled'|'not_found'|'already_cancelled'|'forbidden'
+     */
+    public function cancel(int $reservationId, int $userId, bool $canManageAll): string
+    {
+        $this->db->exec('BEGIN IMMEDIATE');
+        $transactionOpen = true;
+
+        try {
+            $statement = $this->db->prepare(
+                'SELECT utilisateur_id, statut FROM reservations WHERE id = :id'
+            );
+            $statement->execute(['id' => $reservationId]);
+            $reservation = $statement->fetch();
+
+            if ($reservation === false) {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+                return 'not_found';
+            }
+
+            if (!$canManageAll && (int) $reservation['utilisateur_id'] !== $userId) {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+                return 'forbidden';
+            }
+
+            if ($reservation['statut'] === 'ANNULEE') {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+                return 'already_cancelled';
+            }
+
+            if (!in_array($reservation['statut'], ['EN_ATTENTE', 'CONFIRMEE'], true)) {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+                return 'already_cancelled';
+            }
+
+            $update = $this->db->prepare(
+                "UPDATE reservations SET statut = 'ANNULEE' WHERE id = :id"
+            );
+            $update->execute(['id' => $reservationId]);
+            $this->db->exec('COMMIT');
+            $transactionOpen = false;
+
+            return 'cancelled';
+        } catch (Throwable $exception) {
+            if ($transactionOpen) {
+                $this->db->exec('ROLLBACK');
+            }
+
+            throw $exception;
+        }
+    }
+
     /** @return array{capacite:int}|false */
     private function findBookableDeparture(int $departId): array|false
     {
@@ -241,7 +299,7 @@ class Reservation
 
     private function detailsSql(): string
     {
-        return "SELECT r.id, r.nombre_places, r.montant_total, r.statut, r.cree_le,
+        return "SELECT r.id, r.utilisateur_id, r.nombre_places, r.montant_total, r.statut, r.cree_le,
                        vo.nom AS voyageur_nom, vo.prenom AS voyageur_prenom,
                        vo.telephone AS voyageur_telephone, vo.email AS voyageur_email,
                        d.date_heure_depart, d.statut AS depart_statut,

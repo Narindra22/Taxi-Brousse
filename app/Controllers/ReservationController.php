@@ -74,6 +74,38 @@ class ReservationController
         Flight::redirect($reservationId === false ? '/reservations' : '/reservations/' . $reservationId);
     }
 
+    public static function cancel(string $id): void
+    {
+        if (!Auth::requireRoles(self::ROLES)) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $reservationId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $user = Auth::user();
+        $result = $reservationId === false || $user === null
+            ? 'not_found'
+            : (new Reservation(Flight::db()))->cancel(
+                $reservationId,
+                $user['id'],
+                $user['role'] === 'GESTIONNAIRE'
+            );
+
+        $messages = [
+            'cancelled' => ['success', 'La réservation a été annulée et ses places sont de nouveau disponibles.'],
+            'not_found' => ['error', 'Cette réservation est introuvable.'],
+            'already_cancelled' => ['error', 'Cette réservation est déjà annulée.'],
+            'forbidden' => ['error', 'Vous ne pouvez annuler que les réservations que vous avez créées.'],
+        ];
+        [$type, $message] = $messages[$result];
+        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+
+        Flight::redirect($reservationId === false ? '/reservations' : '/reservations/' . $reservationId);
+    }
+
     public static function createForm(): void
     {
         if (!Auth::requireRoles(self::ROLES)) {

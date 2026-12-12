@@ -39,7 +39,17 @@
 </section>
 
 <?php $currentUser = \App\Core\Auth::user(); ?>
-<?php if (($currentUser['role'] ?? '') === 'GESTIONNAIRE' && $reservation['statut'] !== 'ANNULEE'): ?>
+<?php
+$canCancel = $reservation['statut'] !== 'ANNULEE'
+    && (
+        ($currentUser['role'] ?? '') === 'GESTIONNAIRE'
+        || (
+            ($currentUser['role'] ?? '') === 'UTILISATEUR'
+            && (int) $reservation['utilisateur_id'] === (int) $currentUser['id']
+        )
+    );
+?>
+<?php if (($currentUser['role'] ?? '') === 'GESTIONNAIRE' && $reservation['statut'] === 'EN_ATTENTE'): ?>
     <section aria-labelledby="status-title">
         <h2 id="status-title">Mettre à jour le statut</h2>
         <form action="/reservations/<?= (int) $reservation['id'] ?>/statut" method="post" data-loading>
@@ -47,9 +57,15 @@
             <?php if ($reservation['statut'] === 'EN_ATTENTE'): ?>
                 <button type="submit" name="statut" value="CONFIRMEE">Confirmer</button>
             <?php endif; ?>
-            <button type="submit" name="statut" value="ANNULEE">Annuler la réservation</button>
         </form>
     </section>
+<?php endif; ?>
+
+<?php if ($canCancel): ?>
+    <form action="/reservations/<?= (int) $reservation['id'] ?>/annuler" method="post" data-loading data-confirm="Confirmer l’annulation de cette réservation ? Les places seront libérées.">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <button type="submit">Annuler</button>
+    </form>
 <?php endif; ?>
 
 <p class="actions-links"><a href="/reservations">Retour à la liste des réservations</a></p>
