@@ -1,6 +1,10 @@
 <h1>Départs</h1>
 <p>Recherchez et triez les départs programmés, annulés ou terminés.</p>
 
+<?php if ($flash !== null): ?>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+<?php endif; ?>
+
 <form action="/departs" method="get" data-debounce-search>
     <label for="q">Rechercher une ville</label>
     <input id="q" name="q" type="search" value="<?= htmlspecialchars($filters['q'], ENT_QUOTES, 'UTF-8') ?>" placeholder="Départ ou arrivée">
@@ -59,7 +63,24 @@
                         <td><a href="/trajets/<?= (int) $depart['trajet_id'] ?>"><?= htmlspecialchars($depart['ville_depart'] . ' → ' . $depart['ville_arrivee'], ENT_QUOTES, 'UTF-8') ?></a></td>
                         <td><?= htmlspecialchars($vehicle, ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($depart['statut'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?php if (in_array($currentUser['role'] ?? '', ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/departs/<?= (int) $depart['id'] ?>/modifier">Modifier</a><?php else: ?>—<?php endif; ?></td>
+                        <td class="actions">
+                            <?php if ($canManage): ?>
+                                <a href="/departs/<?= (int) $depart['id'] ?>/modifier">Modifier</a>
+                                <?php if ($depart['statut'] === 'PROGRAMME'): ?>
+                                    <form action="/departs/<?= (int) $depart['id'] ?>/annuler" method="post" data-loading data-confirm="Annuler ce départ ? Les réservations existantes seront conservées.">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <button type="submit">Annuler</button>
+                                    </form>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php if ($isAdmin && in_array($depart['statut'], ['ANNULE', 'TERMINE'], true)): ?>
+                                <form action="/admin/departs/<?= (int) $depart['id'] ?>/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement ce départ ? Les départs liés à des réservations seront refusés.">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <button class="button-danger" type="submit">Supprimer définitivement</button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if (!$canManage): ?>—<?php endif; ?>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

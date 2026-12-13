@@ -10,6 +10,7 @@ use App\Models\Depart;
 use App\Models\Trajet;
 use DateTimeImmutable;
 use Flight;
+use PDOException;
 
 class DepartController
 {
@@ -29,10 +30,16 @@ class DepartController
             'direction' => ListFilters::choice($query->direction ?? null, ['asc', 'desc'], 'asc'),
         ];
 
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
         Flight::render('departs', [
             'departs' => (new Depart(Flight::db()))->all($filters),
             'trajets' => (new Trajet(Flight::db()))->options(),
             'filters' => $filters,
+            'isAdmin' => (Auth::user()['role'] ?? '') === 'ADMINISTRATEUR',
+            'canManage' => in_array(Auth::user()['role'] ?? '', self::MANAGER_ROLES, true),
+            'csrfToken' => Auth::csrfToken(),
+            'flash' => $flash,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Départs - Taxi-Brousse Manager']);
     }
@@ -119,6 +126,48 @@ class DepartController
         );
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été modifié.'];
         Flight::redirect('/departs/' . $departId . '/modifier');
+    }
+
+    public static function cancel(string $id): void
+    {
+        if (!Auth::requireRoles(self::MANAGER_ROLES) || !self::validCsrf()) {
+            return;
+        }
+        $departId = self::validId($id);
+        if (!(new Depart(Flight::db()))->cancel($departId)) {
+            self::notFound();
+            return;
+        }
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été annulé.'];
+        Flight::redirect('/departs');
+    }
+
+    public static function deletePermanently(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR']) || !self::validCsrf()) {
+            return;
+        }
+        $departId = self::validId($id);
+        $model = new Depart(Flight::db());
+        $depart = $model->find($departId);
+        if ($depart === false) {
+            self::notFound();
+            return;
+        }
+        if (!in_array($depart['statut'], ['ANNULE', 'TERMINE'], true)) {
+            Flight::halt(400, 'Annulez ou terminez le départ avant sa suppression définitive.');
+            return;
+        }
+        try {
+            $model->deletePermanently($departId);
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été supprimé définitivement.'];
+        } catch (PDOException $exception) {
+            if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {
+                throw $exception;
+            }
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce départ est lié à des réservations et ne peut pas être supprimé définitivement.'];
+        }
+        Flight::redirect('/departs');
     }
 
     /** @return array{trajet_id:string,vehicule_id:string,date_heure_depart:string,statut:string} */

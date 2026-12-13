@@ -22,12 +22,15 @@ class VoyageurController
         }
 
         $model = new Voyageur(Flight::db());
-        $search = ListFilters::text(Flight::request()->query->q ?? '');
-        $total = $model->count($search);
+        $query = Flight::request()->query;
+        $search = ListFilters::text($query->q ?? '');
+        $isAdmin = (Auth::user()['role'] ?? '') === 'ADMINISTRATEUR';
+        $includeInactive = $isAdmin && ($query->inactifs ?? '') === '1';
+        $total = $model->count($search, $includeInactive);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $requestedPage = ListFilters::positiveInt(Flight::request()->query->page ?? 1);
+        $requestedPage = ListFilters::positiveInt($query->page ?? 1);
         $page = max(1, min($pages, $requestedPage));
-        $list = $model->paginate($page, self::PER_PAGE, $search);
+        $list = $model->paginate($page, self::PER_PAGE, $search, $includeInactive);
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
@@ -37,6 +40,8 @@ class VoyageurController
             'pages' => $pages,
             'total' => $total,
             'search' => $search,
+            'includeInactive' => $includeInactive,
+            'isAdmin' => $isAdmin,
             'errors' => [],
             'old' => [],
             'csrfToken' => Auth::csrfToken(),
@@ -50,13 +55,17 @@ class VoyageurController
         if (!Auth::requireRoles(self::ROLES)) {
             return;
         }
-        $voyageur = (new Voyageur(Flight::db()))->find(self::validId($id));
+        $isAdmin = (Auth::user()['role'] ?? '') === 'ADMINISTRATEUR';
+        $voyageur = (new Voyageur(Flight::db()))->find(self::validId($id), $isAdmin);
         if ($voyageur === false) {
             self::notFound();
             return;
         }
 
-        Flight::render('voyageur_show', ['voyageur' => $voyageur], 'body_content');
+        Flight::render('voyageur_show', [
+            'voyageur' => $voyageur,
+            'isAdmin' => $isAdmin,
+        ], 'body_content');
         Flight::render('layout', ['title' => 'Fiche voyageur - Taxi-Brousse Manager']);
     }
 
@@ -92,6 +101,8 @@ class VoyageurController
                 'pages' => max(1, (int) ceil($list['total'] / self::PER_PAGE)),
                 'total' => $list['total'],
                 'search' => '',
+                'includeInactive' => false,
+                'isAdmin' => (Auth::user()['role'] ?? '') === 'ADMINISTRATEUR',
                 'errors' => $errors,
                 'old' => $values,
                 'csrfToken' => Auth::csrfToken(),
@@ -144,25 +155,69 @@ class VoyageurController
             return;
         }
         $voyageurId = self::validId($id);
-        try {
-            if (!(new Voyageur(Flight::db()))->delete($voyageurId)) {
-                self::notFound();
-                return;
-            }
-        } catch (PDOException $exception) {
-            if (str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {
-                $_SESSION['flash'] = [
-                    'type' => 'error',
-                    'message' => 'Ce voyageur a des réservations associées et ne peut pas être supprimé.',
-                ];
-                Flight::redirect('/voyageurs');
-                return;
-            }
-            throw $exception;
+        $result = (new Voyageur(Flight::db()))->deactivate($voyageurId);
+        $messages = [
+            'deactivated' => ['success', 'Le voyageur a été désactivé.'],
+            'already_inactive' => ['error', 'Ce voyageur est déjà désactivé.'],
+            'has_reservations' => ['error', 'Ce voyageur a des réservations associées et ne peut pas être désactivé.'],
+            'not_found' => ['error', 'Voyageur introuvable.'],
+        ];
+        [$type, $message] = $messages[$result];
+        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+        Flight::redirect('/voyageurs');
+    }
+
+    public static function reactivate(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!self::validCsrf()) {
+            return;
         }
 
-        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le voyageur a été supprimé.'];
-        Flight::redirect('/voyageurs');
+        $voyageurId = self::validId($id);
+        $model = new Voyageur(Flight::db());
+        if (!$model->setActive($voyageurId, true)) {
+            self::notFound();
+            return;
+        }
+
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le voyageur a été réactivé.'];
+        Flight::redirect('/voyageurs?inactifs=1');
+    }
+
+    public static function deletePermanently(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!self::validCsrf()) {
+            return;
+        }
+
+        $voyageurId = self::validId($id);
+        $model = new Voyageur(Flight::db());
+        $voyageur = $model->find($voyageurId, true);
+        if ($voyageur === false) {
+            self::notFound();
+            return;
+        }
+        if ((int) $voyageur['actif'] === 1) {
+            Flight::halt(400, 'Désactivez le voyageur avant sa suppression définitive.');
+            return;
+        }
+
+        try {
+            $model->deletePermanently($voyageurId);
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le voyageur a été supprimé définitivement.'];
+        } catch (PDOException $exception) {
+            if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {
+                throw $exception;
+            }
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce voyageur est lié à des réservations et ne peut pas être supprimé définitivement.'];
+        }
+        Flight::redirect('/voyageurs?inactifs=1');
     }
 
     private static function validId(string $id): int

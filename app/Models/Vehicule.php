@@ -105,4 +105,20 @@ class Vehicule
 
         return $statement->rowCount() > 0 || $this->find($id) !== false;
     }
+
+    public function deletePermanently(int $id): bool
+    {
+        $statement = $this->db->prepare('DELETE FROM vehicules WHERE id = :id');
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function setInactive(int $id): bool
+    {
+        $statement = $this->db->prepare("UPDATE vehicules SET statut = 'INACTIF' WHERE id = :id");
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0 || $this->find($id) !== false;
+    }
 }

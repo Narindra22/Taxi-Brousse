@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS voyageurs (
     prenom TEXT NOT NULL,
     telephone TEXT NOT NULL,
     email TEXT,
+    actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
     cree_le TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

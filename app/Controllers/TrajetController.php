@@ -9,6 +9,7 @@ use App\Core\ListFilters;
 use App\Core\Text;
 use App\Models\Trajet;
 use Flight;
+use PDOException;
 
 class TrajetController
 {
@@ -23,10 +24,20 @@ class TrajetController
             'sort' => ListFilters::choice($query->sort ?? null, ['depart', 'arrivee', 'tarif', 'distance'], 'depart'),
             'direction' => ListFilters::choice($query->direction ?? null, ['asc', 'desc'], 'asc'),
         ];
+        $canManage = in_array(Auth::user()['role'] ?? '', self::MANAGER_ROLES, true);
+        if (!$canManage) {
+            $filters['actif'] = '1';
+        }
 
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
         Flight::render('trajets', [
             'trajets' => (new Trajet(Flight::db()))->all($filters),
             'filters' => $filters,
+            'canManage' => $canManage,
+            'isAdmin' => (Auth::user()['role'] ?? '') === 'ADMINISTRATEUR',
+            'csrfToken' => Auth::csrfToken(),
+            'flash' => $flash,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Trajets - Taxi-Brousse Manager']);
     }
@@ -35,6 +46,10 @@ class TrajetController
     {
         $trajet = (new Trajet(Flight::db()))->findWithDeparts(self::validId($id));
         if ($trajet === false) {
+            self::notFound();
+            return;
+        }
+        if ((int) $trajet['trajet']['actif'] === 0 && !in_array(Auth::user()['role'] ?? '', self::MANAGER_ROLES, true)) {
             self::notFound();
             return;
         }
@@ -122,6 +137,58 @@ class TrajetController
         );
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le trajet a été modifié.'];
         Flight::redirect('/trajets/' . $trajetId . '/modifier');
+    }
+
+    public static function setActive(string $id): void
+    {
+        if (!Auth::requireRoles(self::MANAGER_ROLES) || !self::validCsrf()) {
+            return;
+        }
+        $trajetId = self::validId($id);
+        $activeValue = (string) (Flight::request()->data->actif ?? '');
+        if (!in_array($activeValue, ['0', '1'], true)) {
+            Flight::halt(400, 'État du trajet invalide.');
+            return;
+        }
+
+        $model = new Trajet(Flight::db());
+        if (!$model->setActive($trajetId, $activeValue === '1')) {
+            self::notFound();
+            return;
+        }
+        $_SESSION['flash'] = [
+            'type' => 'success',
+            'message' => $activeValue === '1' ? 'Le trajet a été réactivé.' : 'Le trajet a été désactivé.',
+        ];
+        Flight::redirect('/trajets?actif=' . $activeValue);
+    }
+
+    public static function deletePermanently(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR']) || !self::validCsrf()) {
+            return;
+        }
+        $trajetId = self::validId($id);
+        $model = new Trajet(Flight::db());
+        $trajet = $model->find($trajetId);
+        if ($trajet === false) {
+            self::notFound();
+            return;
+        }
+        if ((int) $trajet['actif'] === 1) {
+            Flight::halt(400, 'Désactivez le trajet avant sa suppression définitive.');
+            return;
+        }
+        try {
+            $model->deletePermanently($trajetId);
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le trajet a été supprimé définitivement.'];
+        } catch (PDOException $exception) {
+            if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {
+                throw $exception;
+            }
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce trajet est lié à des départs et ne peut pas être supprimé définitivement.'];
+        }
+        Flight::redirect('/trajets?actif=0');
     }
 
     /** @return array{ville_depart:string,ville_arrivee:string,distance_km:string,duree_estimee_minutes:string,tarif:string,actif:string} */

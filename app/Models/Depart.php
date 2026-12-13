@@ -187,4 +187,20 @@ class Depart
 
         return $statement->rowCount() > 0 || $this->find($id) !== false;
     }
+
+    public function deletePermanently(int $id): bool
+    {
+        $statement = $this->db->prepare('DELETE FROM departs WHERE id = :id');
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function cancel(int $id): bool
+    {
+        $statement = $this->db->prepare("UPDATE departs SET statut = 'ANNULE' WHERE id = :id");
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0 || $this->find($id) !== false;
+    }
 }

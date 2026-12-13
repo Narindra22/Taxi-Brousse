@@ -84,4 +84,12 @@ class Utilisateur
 
         return $statement->rowCount() > 0;
     }
+
+    public function deletePermanently(int $id): bool
+    {
+        $statement = $this->db->prepare('DELETE FROM utilisateurs WHERE id = :id');
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
 }

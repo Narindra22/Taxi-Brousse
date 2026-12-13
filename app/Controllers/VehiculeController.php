@@ -27,6 +27,8 @@ class VehiculeController
         Flight::render('vehicules', [
             'vehicules' => (new Vehicule(Flight::db()))->all(),
             'flash' => $flash,
+            'isAdmin' => (Auth::user()['role'] ?? '') === 'ADMINISTRATEUR',
+            'csrfToken' => Auth::csrfToken(),
         ], 'body_content');
         Flight::render('layout', ['title' => 'Véhicules - Taxi-Brousse Manager']);
     }
@@ -134,6 +136,48 @@ class VehiculeController
         }
 
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été modifié.'];
+        Flight::redirect('/vehicules');
+    }
+
+    public static function deactivate(string $id): void
+    {
+        if (!Auth::requireRoles(self::ROLES) || !self::validCsrf()) {
+            return;
+        }
+        $vehiculeId = self::validId($id);
+        if (!(new Vehicule(Flight::db()))->setInactive($vehiculeId)) {
+            self::notFound();
+            return;
+        }
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été désactivé.'];
+        Flight::redirect('/vehicules');
+    }
+
+    public static function deletePermanently(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR']) || !self::validCsrf()) {
+            return;
+        }
+        $vehiculeId = self::validId($id);
+        $model = new Vehicule(Flight::db());
+        $vehicule = $model->find($vehiculeId);
+        if ($vehicule === false) {
+            self::notFound();
+            return;
+        }
+        if ($vehicule['statut'] !== 'INACTIF') {
+            Flight::halt(400, 'Désactivez le véhicule avant sa suppression définitive.');
+            return;
+        }
+        try {
+            $model->deletePermanently($vehiculeId);
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été supprimé définitivement.'];
+        } catch (PDOException $exception) {
+            if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {
+                throw $exception;
+            }
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce véhicule est lié à des départs et ne peut pas être supprimé définitivement.'];
+        }
         Flight::redirect('/vehicules');
     }
 

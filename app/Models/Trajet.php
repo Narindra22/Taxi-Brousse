@@ -183,4 +183,20 @@ class Trajet
 
         return $statement->rowCount() > 0 || $this->find($id) !== false;
     }
+
+    public function deletePermanently(int $id): bool
+    {
+        $statement = $this->db->prepare('DELETE FROM trajets WHERE id = :id');
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function setActive(int $id, bool $active): bool
+    {
+        $statement = $this->db->prepare('UPDATE trajets SET actif = :actif WHERE id = :id');
+        $statement->execute(['actif' => $active ? 1 : 0, 'id' => $id]);
+
+        return $statement->rowCount() > 0 || $this->find($id) !== false;
+    }
 }

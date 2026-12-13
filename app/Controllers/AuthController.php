@@ -78,12 +78,15 @@ class AuthController
             return;
         }
 
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
         Flight::render('users', [
             'users' => (new Utilisateur(Flight::db()))->all(),
             'roles' => (new Utilisateur(Flight::db()))->roles(),
             'errors' => [],
             'old' => [],
             'csrfToken' => Auth::csrfToken(),
+            'flash' => $flash,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Comptes utilisateurs - Taxi-Brousse Manager']);
     }
@@ -144,6 +147,7 @@ class AuthController
             'errors' => $errors,
             'old' => $old,
             'csrfToken' => Auth::csrfToken(),
+            'flash' => null,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Comptes utilisateurs - Taxi-Brousse Manager']);
     }
@@ -203,6 +207,55 @@ class AuthController
         }
 
         Flight::redirect('/admin/utilisateurs?updated=1');
+    }
+
+    public static function deleteUserPermanently(string $id): void
+    {
+        if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $userId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($userId === false) {
+            Flight::halt(400, 'Identifiant de compte invalide.');
+            return;
+        }
+        $model = new Utilisateur(Flight::db());
+        $user = null;
+        foreach ($model->all() as $candidate) {
+            if ((int) $candidate['id'] === $userId) {
+                $user = $candidate;
+                break;
+            }
+        }
+        if ($user === null) {
+            Flight::halt(404, 'Compte introuvable.');
+            return;
+        }
+        if ((int) $user['actif'] === 1) {
+            Flight::halt(400, 'Désactivez le compte avant sa suppression définitive.');
+            return;
+        }
+        if ((int) Auth::user()['id'] === $userId) {
+            Flight::halt(400, 'Vous ne pouvez pas supprimer votre propre compte administrateur.');
+            return;
+        }
+
+        try {
+            $model->deletePermanently($userId);
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le compte a été supprimé définitivement.'];
+        } catch (PDOException $exception) {
+            if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {
+                throw $exception;
+            }
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce compte est lié à des réservations et ne peut pas être supprimé définitivement.'];
+        }
+
+        Flight::redirect('/admin/utilisateurs');
     }
 
     /** @param list<string> $errors */

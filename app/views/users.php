@@ -1,6 +1,10 @@
 <h1>Comptes utilisateurs</h1>
 <p>La création des comptes est réservée à l’administrateur.</p>
 
+<?php if ($flash !== null): ?>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+<?php endif; ?>
+
 <?php if (isset($_GET['created'])): ?>
     <p class="success" role="status">Le compte a été créé.</p>
 <?php endif; ?>
@@ -71,6 +75,12 @@
                                     <span><?= (int) $user['actif'] === 1 ? 'Actif' : 'Inactif' ?></span>
                                     <button type="submit"><?= (int) $user['actif'] === 1 ? 'Désactiver' : 'Activer' ?></button>
                                 </form>
+                                <?php if ((int) $user['actif'] === 0 && (int) $user['id'] !== (int) \App\Core\Auth::user()['id']): ?>
+                                    <form class="inline-form" action="/admin/utilisateurs/<?= (int) $user['id'] ?>/supprimer-definitivement" method="post" data-loading data-confirm="Supprimer définitivement ce compte ? Les comptes liés à des réservations seront refusés.">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <button class="button-danger" type="submit">Supprimer définitivement</button>
+                                    </form>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
