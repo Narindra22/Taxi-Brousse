@@ -68,3 +68,14 @@ php tests/security-and-status-history.php
 ```
 
 Ils utilisent une base SQLite en mémoire et ne modifient pas la base locale.
+
+## Déroulé de démonstration du niveau 3-1
+
+Préparer un compte administrateur vérifié et un compte utilisateur temporaire dont l’adresse e-mail peut être consultée dans `storage/outbox.log`.
+
+1. **Vérification d’e-mail** : créer le compte temporaire depuis **Comptes**, se déconnecter de l’administrateur, se connecter au nouveau compte avec le mot de passe saisi, puis ouvrir le lien `EMAIL_VERIFICATION` dans cette session. Vérifier ensuite que l’accès privé est autorisé.
+2. **Mot de passe oublié** : se déconnecter, ouvrir `/mot-de-passe-oublie`, saisir l’adresse du compte temporaire, récupérer le lien `PASSWORD_RESET` dans la boîte locale, choisir un nouveau mot de passe puis se reconnecter.
+3. **Journal d’audit** : provoquer un échec de connexion avec le compte temporaire, se connecter comme administrateur et ouvrir `/admin/journal`. Vérifier que l’échec est visible et que ni adresse saisie ni mot de passe ne sont exposés dans la ligne.
+4. **Historique de réservation** : avec un départ disposant de places, créer une réservation en attente, la confirmer comme gestionnaire, puis l’annuler comme propriétaire. La fiche doit montrer les deux transitions, leurs comptes acteurs et leurs dates.
+
+Les messages sont simulés : aucune boîte e-mail externe n’est contactée. Les tests automatisés couvrent aussi les liens expirés et réutilisés, la limite de demandes et les refus d’accès par rôle.

@@ -6,6 +6,8 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use App\Models\Reservation;
 use App\Models\SecurityToken;
+use App\Controllers\ReservationController;
+use App\Controllers\SecurityController;
 
 $db = new PDO('sqlite::memory:', null, null, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -152,5 +154,90 @@ $check(
         && $tokens->requestLimitReached('PASSWORD_RESET', $limitSubject),
     'limite de trois demandes par heure appliquée'
 );
+
+// Tests de contrôleurs sur la base mémoire : aucune base locale n'est utilisée.
+$outbox = tempnam(sys_get_temp_dir(), 'taxi-outbox-');
+if ($outbox === false) {
+    throw new RuntimeException('Impossible de créer le fichier temporaire de test.');
+}
+unlink($outbox);
+putenv('TAXIBROUSSE_MAIL_LOG_PATH=' . $outbox);
+putenv('APP_BASE_URL=http://localhost:8000');
+
+$request = (object) [
+    'data' => (object) ['csrf_token' => 'security-test-csrf', 'email' => ''],
+    'query' => (object) [],
+];
+$rendered = [];
+$haltStatus = null;
+$resetMessage = null;
+Flight::map('db', static fn () => $db);
+Flight::map('request', static fn () => $request);
+Flight::map('render', static function (string $view, ?array $data = null, ?string $key = null) use (&$rendered, &$resetMessage): void {
+    $rendered[] = ['view' => $view, 'data' => $data];
+    if ($view === 'forgot_password') {
+        $resetMessage = $data['message'] ?? null;
+    }
+});
+Flight::map('halt', static function (int $status, string $message = '') use (&$haltStatus): void {
+    $haltStatus = $status;
+});
+
+$_SESSION = ['csrf_token' => 'security-test-csrf'];
+$request->data->email = 'demo.utilisateur@example.test';
+SecurityController::requestReset();
+$knownMessage = $resetMessage;
+$knownMailCount = is_file($outbox) ? count(file($outbox, FILE_IGNORE_NEW_LINES)) : 0;
+
+$request->data->email = 'adresse.inconnue@example.test';
+SecurityController::requestReset();
+$unknownMessage = $resetMessage;
+$unknownMailCount = count(file($outbox, FILE_IGNORE_NEW_LINES));
+$check(
+    $knownMessage === $unknownMessage && $knownMailCount === 1 && $unknownMailCount === 1,
+    'même message pour une adresse connue ou inconnue sans divulguer le compte'
+);
+unlink($outbox);
+
+$expiredControllerToken = $tokens->issue($demoUserId, 'PASSWORD_RESET');
+$db->prepare(
+    'UPDATE account_security_tokens SET expires_at = datetime(\'now\', \'-1 minute\')
+     WHERE token_hash = :hash'
+)->execute(['hash' => hash('sha256', $expiredControllerToken)]);
+$request->data = (object) [
+    'csrf_token' => 'security-test-csrf',
+    'token' => $expiredControllerToken,
+    'password' => 'NewSecurePassword2026!',
+    'password_confirmation' => 'NewSecurePassword2026!',
+];
+$rendered = [];
+SecurityController::resetPassword();
+$resetForm = array_values(array_filter($rendered, static fn (array $item): bool => $item['view'] === 'reset_password'))[0] ?? null;
+$check(
+    $resetForm !== null
+        && in_array('Ce lien est invalide ou expiré. Faites une nouvelle demande.', $resetForm['data']['errors'], true),
+    'lien de réinitialisation expiré refusé avec un message clair'
+);
+
+$_SESSION['user'] = ['id' => $demoUserId];
+$rendered = [];
+$haltStatus = null;
+SecurityController::audit();
+$check($haltStatus === 403 && $rendered === [], 'accès au journal refusé à un utilisateur non administrateur');
+
+$adminId = $createAccount('ADMINISTRATEUR', 'admin-test@example.test');
+$_SESSION['user'] = ['id' => $adminId];
+$rendered = [];
+$haltStatus = null;
+SecurityController::audit();
+$check($haltStatus === null && $rendered !== [], 'accès au journal autorisé à un administrateur');
+
+$_SESSION['user'] = ['id' => $demoUserId];
+$haltStatus = null;
+ReservationController::changeStatus((string) $reservationId);
+$check($haltStatus === 403, 'changement de statut refusé à un utilisateur simple');
+
+putenv('TAXIBROUSSE_MAIL_LOG_PATH');
+putenv('APP_BASE_URL');
 
 fwrite(STDOUT, "{$checks} vérifications réussies.\n");
