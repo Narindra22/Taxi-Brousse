@@ -6,6 +6,7 @@
 <?php endif; ?>
 
 <form action="/departs" method="get" data-debounce-search>
+    <?php if ($filters['places_faibles'] === '1'): ?><input type="hidden" name="places_faibles" value="1"><p role="status">Filtre actif : départs programmés avec 2 places disponibles ou moins.</p><?php endif; ?>
     <label for="q">Rechercher une ville</label>
     <input id="q" name="q" type="search" value="<?= htmlspecialchars($filters['q'], ENT_QUOTES, 'UTF-8') ?>" placeholder="Départ ou arrivée">
 

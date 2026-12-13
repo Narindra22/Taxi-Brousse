@@ -27,6 +27,7 @@ Pour une base existante, sauvegarder le fichier SQLite puis appliquer les migrat
 php bin/migrate-voyageurs-actif.php
 php bin/migrate-niveau3-1.php
 php bin/migrate-reservation-status-history.php
+php bin/migrate-niveau3-2.php
 ```
 
 Les scripts et l’application acceptent `TAXIBROUSSE_DB_PATH` pour choisir une autre base SQLite.
@@ -36,6 +37,10 @@ Les scripts et l’application acceptent `TAXIBROUSSE_DB_PATH` pour choisir une 
 Les réservations et leurs références sont conservées. La suppression ordinaire passe par les états existants : `utilisateurs.actif = 0`, `vehicules.statut = 'INACTIF'`, `trajets.actif = 0` et `departs.statut = 'ANNULE'`. Les voyageurs utilisent `voyageurs.actif = 0`. Les voyageurs désactivés ne figurent plus dans les listes et les formulaires de réservation; l’administrateur peut les afficher pour les réactiver.
 
 La suppression définitive est réservée à l’administrateur et n’est possible qu’après désactivation ou annulation. Les clés étrangères (`ON DELETE RESTRICT`) empêchent d’effacer un enregistrement encore référencé par des départs ou des réservations.
+
+La corbeille `/admin/corbeille` regroupe les voyageurs, comptes, trajets et véhicules désactivés. Elle est réservée à l’administrateur; les restaurations et suppressions définitives sont inscrites au journal d’audit. Une restauration ne réactive pas les autres éléments liés. Les véhicules retrouvent leur état antérieur à la désactivation; pour les véhicules rendus inactifs avant la migration niveau 3-2, l’état de restauration par défaut est `DISPONIBLE`.
+
+Le tableau de bord signale les départs programmés avec deux places disponibles ou moins et les réservations encore en attente après l’heure de départ. Le profil permet de choisir les libellés principaux en français ou en malagasy et d’afficher ou masquer ces alertes. Appliquer `php bin/migrate-niveau3-2.php` une seule fois après avoir sauvegardé la base locale existante.
 
 ## Comptes de démonstration
 

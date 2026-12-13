@@ -10,6 +10,7 @@ use App\Core\SecurityMailer;
 use App\Models\AuditLog;
 use App\Models\SecurityToken;
 use App\Models\Utilisateur;
+use App\Models\UserPreference;
 use Flight;
 use PDOException;
 
@@ -142,6 +143,31 @@ class AuthController
         Flight::redirect('/profil');
     }
 
+    public static function updatePreferences(): void
+    {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'], false)) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $data = Flight::request()->data;
+        $language = (string) ($data->language ?? '');
+        if (!in_array($language, ['fr', 'mg'], true)) {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Choisissez une langue proposée.'];
+            Flight::redirect('/profil#preferences');
+            return;
+        }
+
+        $enabled = ($data->notifications_enabled ?? '') === '1';
+        (new UserPreference(Flight::db()))->save((int) Auth::user()['id'], $language, $enabled);
+        $_SESSION['language'] = $language;
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Vos préférences ont été enregistrées.'];
+        Flight::redirect('/profil#preferences');
+    }
+
     public static function loginForm(): void
     {
         if (Auth::user() !== null) {
@@ -178,6 +204,7 @@ class AuthController
             'role' => $account['role'],
             'email_verified_at' => $account['email_verified_at'] ?? null,
         ];
+        $_SESSION['language'] = (new UserPreference(Flight::db()))->forUser((int) $account['id'])['language'];
         unset($_SESSION['csrf_token']);
         Flight::redirect('/');
     }
@@ -416,11 +443,17 @@ class AuthController
     /** @param list<string> $errors @param array{nom:string, prenom:string, email:string} $values */
     private static function renderProfile(array $errors, array $values, ?array $flash): void
     {
+        $user = Auth::user();
+        $preferences = $user === null
+            ? ['language' => 'fr', 'notifications_enabled' => 1]
+            : (new UserPreference(Flight::db()))->forUser((int) $user['id']);
+        $_SESSION['language'] = $preferences['language'];
         Flight::render('profile', [
             'errors' => $errors,
             'values' => $values,
             'flash' => $flash,
             'csrfToken' => Auth::csrfToken(),
+            'preferences' => $preferences,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Mon profil - Taxi-Brousse Manager']);
     }

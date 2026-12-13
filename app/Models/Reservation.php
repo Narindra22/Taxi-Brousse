@@ -21,7 +21,7 @@ class Reservation
     {
     }
 
-    /** @param array{q?:string,statut?:string,date_debut?:string,date_fin?:string,trajet_id?:int,sort?:string,direction?:string} $filters
+    /** @param array{q?:string,statut?:string,date_debut?:string,date_fin?:string,trajet_id?:int,depart_passe?:string,now?:string,sort?:string,direction?:string} $filters
      *  @return list<array<string, mixed>>
      */
     public function allWithDetails(array $filters = []): array
@@ -64,6 +64,10 @@ class Reservation
         if (($filters['trajet_id'] ?? 0) > 0) {
             $where[] = 'd.trajet_id = :trajet_id';
             $parameters['trajet_id'] = $filters['trajet_id'];
+        }
+        if (($filters['depart_passe'] ?? '0') === '1') {
+            $where[] = "r.statut = 'EN_ATTENTE' AND datetime(d.date_heure_depart) < datetime(:now)";
+            $parameters['now'] = $filters['now'] ?? date('Y-m-d H:i:s');
         }
 
         $sql = $this->detailsSql();

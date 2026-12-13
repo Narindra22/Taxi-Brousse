@@ -12,7 +12,7 @@ class Depart
     {
     }
 
-    /** @param array{q?:string,statut?:string,date_debut?:string,date_fin?:string,trajet_id?:int,sort?:string,direction?:string} $filters
+    /** @param array{q?:string,statut?:string,date_debut?:string,date_fin?:string,trajet_id?:int,places_faibles?:string,now?:string,sort?:string,direction?:string} $filters
      *  @return list<array<string, mixed>>
      */
     public function all(array $filters = []): array
@@ -50,6 +50,13 @@ class Depart
         if (($filters['trajet_id'] ?? 0) > 0) {
             $where[] = 'd.trajet_id = :trajet_id';
             $parameters['trajet_id'] = $filters['trajet_id'];
+        }
+        if (($filters['places_faibles'] ?? '0') === '1') {
+            $where[] = "d.statut = 'PROGRAMME' AND t.actif = 1 AND v.statut = 'DISPONIBLE'
+                AND datetime(d.date_heure_depart) >= datetime(:now)
+                AND v.capacite - COALESCE((SELECT SUM(r.nombre_places) FROM reservations r
+                    WHERE r.depart_id = d.id AND r.statut IN ('EN_ATTENTE', 'CONFIRMEE')), 0) <= 2";
+            $parameters['now'] = $filters['now'] ?? date('Y-m-d H:i:s');
         }
 
         $sql = "SELECT d.id, d.trajet_id, d.vehicule_id, d.date_heure_depart, d.statut,

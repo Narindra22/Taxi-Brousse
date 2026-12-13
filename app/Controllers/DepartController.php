@@ -29,6 +29,8 @@ class DepartController
             'date_debut' => ListFilters::date($query->date_debut ?? ''),
             'date_fin' => ListFilters::date($query->date_fin ?? ''),
             'trajet_id' => ListFilters::positiveInt($query->trajet_id ?? null),
+            'places_faibles' => ListFilters::choice($query->places_faibles ?? null, ['0', '1'], '0'),
+            'now' => (new DateTimeImmutable('now', new \DateTimeZone('Indian/Antananarivo')))->format('Y-m-d H:i:s'),
             'sort' => ListFilters::choice($query->sort ?? null, ['date', 'depart', 'arrivee', 'statut', 'vehicule'], 'date'),
             'direction' => ListFilters::choice($query->direction ?? null, ['asc', 'desc'], 'asc'),
         ];

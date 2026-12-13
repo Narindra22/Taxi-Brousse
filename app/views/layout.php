@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= \App\Core\Locale::language() === 'mg' ? 'mg' : 'fr' ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,27 +13,27 @@
                 <span class="brand-mark" aria-hidden="true">TB</span>
                 <span>Taxi-Brousse</span>
             </a>
-            <a href="/trajets">Trajets</a>
-            <a href="/departs">Départs</a>
+            <a href="/trajets"><?= htmlspecialchars(\App\Core\Locale::text('routes'), ENT_QUOTES, 'UTF-8') ?></a>
+            <a href="/departs"><?= htmlspecialchars(\App\Core\Locale::text('departures'), ENT_QUOTES, 'UTF-8') ?></a>
             <?php $currentUser = \App\Core\Auth::user(); ?>
             <?php if ($currentUser !== null): ?>
-                <a href="/voyageurs">Voyageurs</a>
-                <?php if (in_array($currentUser['role'], ['UTILISATEUR', 'GESTIONNAIRE'], true)): ?><a href="/reservations">Réservations</a><?php endif; ?>
+                <a href="/voyageurs"><?= htmlspecialchars(\App\Core\Locale::text('travelers'), ENT_QUOTES, 'UTF-8') ?></a>
+                <?php if (in_array($currentUser['role'], ['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/reservations"><?= htmlspecialchars(\App\Core\Locale::text('reservations'), ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
                 <span><?= htmlspecialchars($currentUser['prenom'] . ' ' . $currentUser['nom'] . ' — ' . $currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
-                <a href="/profil">Mon profil</a>
+                <a href="/profil"><?= htmlspecialchars(\App\Core\Locale::text('profile'), ENT_QUOTES, 'UTF-8') ?></a>
                 <?php if (empty($currentUser['email_verified_at'])): ?><a href="/verifier-email">Vérifier l’e-mail</a><?php endif; ?>
-                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/tableau-de-bord">Tableau de bord</a><?php endif; ?>
+                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/tableau-de-bord"><?= htmlspecialchars(\App\Core\Locale::text('dashboard'), ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
                 <a href="/reservations/nouvelle">Nouvelle réservation</a>
-                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/vehicules">Véhicules</a><?php endif; ?>
-                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/trajets/nouveau">Nouveau trajet</a><?php endif; ?>
-                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/departs/nouveau">Nouveau départ</a><?php endif; ?>
-                <?php if ($currentUser['role'] === 'ADMINISTRATEUR'): ?><a href="/admin/utilisateurs">Comptes</a><a href="/admin/journal">Journal d’audit</a><?php endif; ?>
+                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/vehicules"><?= htmlspecialchars(\App\Core\Locale::text('vehicles'), ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
+                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/trajets/nouveau"><?= htmlspecialchars(\App\Core\Locale::text('new_route'), ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
+                <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/departs/nouveau"><?= htmlspecialchars(\App\Core\Locale::text('new_departure'), ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
+                <?php if ($currentUser['role'] === 'ADMINISTRATEUR'): ?><a href="/admin/utilisateurs"><?= htmlspecialchars(\App\Core\Locale::text('accounts'), ENT_QUOTES, 'UTF-8') ?></a><a href="/admin/corbeille"><?= htmlspecialchars(\App\Core\Locale::text('trash'), ENT_QUOTES, 'UTF-8') ?></a><a href="/admin/journal"><?= htmlspecialchars(\App\Core\Locale::text('audit'), ENT_QUOTES, 'UTF-8') ?></a><?php endif; ?>
                 <form class="logout-form" action="/deconnexion" method="post" data-loading>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Core\Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                    <button type="submit">Déconnexion</button>
+                    <button type="submit"><?= htmlspecialchars(\App\Core\Locale::text('logout'), ENT_QUOTES, 'UTF-8') ?></button>
                 </form>
             <?php else: ?>
-                <a href="/connexion">Connexion</a>
+                <a href="/connexion"><?= htmlspecialchars(\App\Core\Locale::text('login'), ENT_QUOTES, 'UTF-8') ?></a>
             <?php endif; ?>
         </nav>
         <?php
@@ -59,6 +59,8 @@
         } elseif ($currentPath === '/admin/utilisateurs') {
             $section = ['label' => 'Comptes', 'key' => 'comptes', 'fallback' => '/admin/utilisateurs'];
             $currentPage = 'Gestion des comptes';
+        } elseif ($currentPath === '/admin/corbeille') {
+            $currentPage = 'Corbeille';
         } elseif ($currentPath === '/profil') {
             $currentPage = 'Mon profil';
         } elseif ($currentPath === '/tableau-de-bord') {

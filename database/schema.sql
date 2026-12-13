@@ -48,7 +48,9 @@ CREATE TABLE IF NOT EXISTS vehicules (
     modele TEXT,
     capacite INTEGER NOT NULL CHECK (capacite > 0),
     statut TEXT NOT NULL DEFAULT 'DISPONIBLE'
-        CHECK (statut IN ('DISPONIBLE', 'EN_MAINTENANCE', 'INACTIF'))
+        CHECK (statut IN ('DISPONIBLE', 'EN_MAINTENANCE', 'INACTIF')),
+    statut_avant_inactivation TEXT
+        CHECK (statut_avant_inactivation IS NULL OR statut_avant_inactivation IN ('DISPONIBLE', 'EN_MAINTENANCE'))
 );
 
 -- 5. Trajets
@@ -168,6 +170,16 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS user_preferences (
+    user_id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'mg')),
+    notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
 
 CREATE INDEX IF NOT EXISTS idx_departs_trajet_date
     ON departs(trajet_id, date_heure_depart);

@@ -1,5 +1,31 @@
-<h1>Tableau de bord</h1>
-<p>Activité des départs et réservations selon la date de départ.</p>
+<h1><?= htmlspecialchars(\App\Core\Locale::text('dashboard'), ENT_QUOTES, 'UTF-8') ?></h1>
+<p><?= htmlspecialchars(\App\Core\Locale::text('dashboard_intro'), ENT_QUOTES, 'UTF-8') ?></p>
+
+<section aria-labelledby="dashboard-alerts-title">
+    <h2 id="dashboard-alerts-title"><?= htmlspecialchars(\App\Core\Locale::text('dashboard_alerts'), ENT_QUOTES, 'UTF-8') ?></h2>
+    <?php if (!$alertsEnabled): ?>
+        <p role="status">Les alertes sont désactivées dans vos préférences.</p>
+    <?php elseif ($lowSeatDepartures === [] && $pendingPastDepartures === []): ?>
+        <p role="status">Aucune alerte pour le moment.</p>
+    <?php else: ?>
+        <?php if ($lowSeatDepartures !== []): ?>
+            <h3>⚠️ <?= htmlspecialchars(\App\Core\Locale::text('low_seats'), ENT_QUOTES, 'UTF-8') ?></h3>
+            <ul>
+                <?php foreach ($lowSeatDepartures as $alert): ?>
+                    <li>Départ <?= htmlspecialchars($alert['ville_depart'] . ' → ' . $alert['ville_arrivee'], ENT_QUOTES, 'UTF-8') ?> le <?= htmlspecialchars($alert['date_heure_depart'], ENT_QUOTES, 'UTF-8') ?> : <?= (int) $alert['places_disponibles'] ?> place(s) restante(s). <a href="/departs?places_faibles=1&amp;statut=PROGRAMME">Voir les départs concernés</a></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+        <?php if ($pendingPastDepartures !== []): ?>
+            <h3>⏳ <?= htmlspecialchars(\App\Core\Locale::text('pending_past'), ENT_QUOTES, 'UTF-8') ?></h3>
+            <ul>
+                <?php foreach ($pendingPastDepartures as $alert): ?>
+                    <li>Réservation #<?= (int) $alert['id'] ?> — <?= htmlspecialchars($alert['voyageur_prenom'] . ' ' . $alert['voyageur_nom'], ENT_QUOTES, 'UTF-8') ?>, départ <?= htmlspecialchars($alert['ville_depart'] . ' → ' . $alert['ville_arrivee'], ENT_QUOTES, 'UTF-8') ?> le <?= htmlspecialchars($alert['date_heure_depart'], ENT_QUOTES, 'UTF-8') ?>. <a href="/reservations?depart_passe=1&amp;statut=EN_ATTENTE">Voir les réservations à traiter</a></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    <?php endif; ?>
+</section>
 
 <?php foreach ($errors as $error): ?>
     <p class="error" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
@@ -7,47 +33,47 @@
 
 <form action="/tableau-de-bord" method="get" class="dashboard-filters">
     <div>
-        <label for="date_debut">Du</label>
+        <label for="date_debut"><?= htmlspecialchars(\App\Core\Locale::text('from'), ENT_QUOTES, 'UTF-8') ?></label>
         <input id="date_debut" name="date_debut" type="date" required value="<?= htmlspecialchars($dateDebut, ENT_QUOTES, 'UTF-8') ?>">
     </div>
     <div>
-        <label for="date_fin">Au</label>
+        <label for="date_fin"><?= htmlspecialchars(\App\Core\Locale::text('to'), ENT_QUOTES, 'UTF-8') ?></label>
         <input id="date_fin" name="date_fin" type="date" required value="<?= htmlspecialchars($dateFin, ENT_QUOTES, 'UTF-8') ?>">
     </div>
-    <button type="submit">Afficher la période</button>
+    <button type="submit"><?= htmlspecialchars(\App\Core\Locale::text('show_period'), ENT_QUOTES, 'UTF-8') ?></button>
 </form>
 
 <section class="dashboard-metrics" aria-label="Indicateurs de la période">
     <article class="metric-card">
-        <h2>Départs aujourd’hui</h2>
+        <h2><?= htmlspecialchars(\App\Core\Locale::text('departures_today'), ENT_QUOTES, 'UTF-8') ?></h2>
         <p class="metric-value"><?= (int) $departuresToday ?></p>
-        <a href="/departs?date_debut=<?= rawurlencode($today) ?>&amp;date_fin=<?= rawurlencode($today) ?>&amp;statut=PROGRAMME&amp;sort=date&amp;direction=asc">Voir les départs programmés</a>
+        <a href="/departs?date_debut=<?= rawurlencode($today) ?>&amp;date_fin=<?= rawurlencode($today) ?>&amp;statut=PROGRAMME&amp;sort=date&amp;direction=asc"><?= htmlspecialchars(\App\Core\Locale::text('see_departures'), ENT_QUOTES, 'UTF-8') ?></a>
     </article>
     <article class="metric-card">
-        <h2>Revenus confirmés</h2>
+        <h2><?= htmlspecialchars(\App\Core\Locale::text('confirmed_revenue'), ENT_QUOTES, 'UTF-8') ?></h2>
         <p class="metric-value"><?= number_format($summary['revenus_confirmes'], 0, ',', ' ') ?> Ar</p>
         <?php if ($canViewReservations): ?>
-            <a href="/reservations?statut=CONFIRMEE&amp;date_debut=<?= rawurlencode($dateDebut) ?>&amp;date_fin=<?= rawurlencode($dateFin) ?>&amp;sort=date&amp;direction=desc">Comparer avec les réservations confirmées</a>
+            <a href="/reservations?statut=CONFIRMEE&amp;date_debut=<?= rawurlencode($dateDebut) ?>&amp;date_fin=<?= rawurlencode($dateFin) ?>&amp;sort=date&amp;direction=desc"><?= htmlspecialchars(\App\Core\Locale::text('compare_confirmed'), ENT_QUOTES, 'UTF-8') ?></a>
         <?php else: ?>
-            <p>Liste de comparaison accessible au gestionnaire.</p>
+            <p><?= htmlspecialchars(\App\Core\Locale::text('departures_compare_manager'), ENT_QUOTES, 'UTF-8') ?></p>
         <?php endif; ?>
     </article>
     <article class="metric-card">
-        <h2>Réservations en attente</h2>
+        <h2><?= htmlspecialchars(\App\Core\Locale::text('pending_reservations'), ENT_QUOTES, 'UTF-8') ?></h2>
         <p class="metric-value"><?= (int) $summary['reservations_en_attente'] ?></p>
         <?php if ($canViewReservations): ?>
-            <a href="/reservations?statut=EN_ATTENTE&amp;date_debut=<?= rawurlencode($dateDebut) ?>&amp;date_fin=<?= rawurlencode($dateFin) ?>&amp;sort=date&amp;direction=desc">Voir les réservations en attente</a>
+            <a href="/reservations?statut=EN_ATTENTE&amp;date_debut=<?= rawurlencode($dateDebut) ?>&amp;date_fin=<?= rawurlencode($dateFin) ?>&amp;sort=date&amp;direction=desc"><?= htmlspecialchars(\App\Core\Locale::text('see_pending'), ENT_QUOTES, 'UTF-8') ?></a>
         <?php else: ?>
-            <p>Liste de comparaison accessible au gestionnaire.</p>
+            <p><?= htmlspecialchars(\App\Core\Locale::text('departures_compare_manager'), ENT_QUOTES, 'UTF-8') ?></p>
         <?php endif; ?>
     </article>
 </section>
 
 <section aria-labelledby="chart-title">
-    <h2 id="chart-title">Réservations confirmées par jour</h2>
-    <p>Nombre de réservations confirmées, regroupées par date de départ.</p>
+    <h2 id="chart-title"><?= htmlspecialchars(\App\Core\Locale::text('confirmed_by_day'), ENT_QUOTES, 'UTF-8') ?></h2>
+    <p><?= htmlspecialchars(\App\Core\Locale::text('confirmed_by_departure'), ENT_QUOTES, 'UTF-8') ?></p>
     <?php if ($summary['reservations_confirmees'] === 0): ?>
-        <p>Aucune réservation confirmée sur cette période.</p>
+        <p><?= htmlspecialchars(\App\Core\Locale::text('no_confirmed_period'), ENT_QUOTES, 'UTF-8') ?></p>
     <?php endif; ?>
     <div class="dashboard-chart-wrap">
         <svg class="dashboard-chart" viewBox="0 0 <?= (int) $plot['width'] ?> <?= (int) $plot['height'] ?>" role="img" aria-labelledby="chart-title chart-description">
@@ -70,7 +96,7 @@
     <div class="table-wrap" role="region" aria-label="Réservations confirmées par jour" tabindex="0">
         <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
         <table>
-            <thead><tr><th>Date de départ</th><th>Réservations confirmées</th></tr></thead>
+            <thead><tr><th><?= htmlspecialchars(\App\Core\Locale::text('departure_date'), ENT_QUOTES, 'UTF-8') ?></th><th><?= htmlspecialchars(\App\Core\Locale::text('confirmed_reservations'), ENT_QUOTES, 'UTF-8') ?></th></tr></thead>
             <tbody>
                 <?php foreach ($series as $point): ?>
                     <tr><td><?= htmlspecialchars($point['date'], ENT_QUOTES, 'UTF-8') ?></td><td><?= (int) $point['total'] ?></td></tr>

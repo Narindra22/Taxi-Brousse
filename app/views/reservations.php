@@ -2,6 +2,7 @@
 <p>Consultez les voyageurs, les départs et les trajets réservés.</p>
 
 <form action="/reservations" method="get" data-debounce-search>
+    <?php if ($filters['depart_passe'] === '1'): ?><input type="hidden" name="depart_passe" value="1"><p role="status">Filtre actif : réservations en attente pour un départ déjà passé.</p><?php endif; ?>
     <label for="q">Rechercher un voyageur ou une ville</label>
     <input id="q" name="q" type="search" value="<?= htmlspecialchars($filters['q'], ENT_QUOTES, 'UTF-8') ?>" placeholder="Nom, prénom ou ville">
 
@@ -43,7 +44,7 @@
 </form>
 
 <?php if ($reservations === []): ?>
-    <p role="status">Aucune réservation ne correspond à ces critères. <a href="/reservations">Effacer les filtres</a> ou <a href="/reservations/nouvelle">créer une réservation</a>.</p>
+    <p role="status">Aucune réservation ne correspond à ces critères. <a href="/reservations">Effacer les filtres</a><?php if ($canCreate): ?> ou <a href="/reservations/nouvelle">créer une réservation</a><?php endif; ?>.</p>
 <?php else: ?>
     <div class="table-wrap" role="region" aria-label="Liste des réservations" tabindex="0">
         <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
@@ -83,4 +84,4 @@
     </div>
 <?php endif; ?>
 
-<p class="actions-links"><a href="/reservations/nouvelle">Créer une réservation</a></p>
+<?php if ($canCreate): ?><p class="actions-links"><a href="/reservations/nouvelle">Créer une réservation</a></p><?php endif; ?>

@@ -24,6 +24,51 @@ final class TableauDeBord
         return (int) $statement->fetchColumn();
     }
 
+    /** @return list<array<string, mixed>> */
+    public function lowAvailabilityDepartures(string $nowLocal, int $threshold = 2): array
+    {
+        $statement = $this->db->prepare(
+            "SELECT d.id, d.date_heure_depart, d.trajet_id,
+                    t.ville_depart, t.ville_arrivee, v.immatriculation,
+                    v.capacite - COALESCE((
+                        SELECT SUM(r.nombre_places) FROM reservations r
+                        WHERE r.depart_id = d.id AND r.statut IN ('EN_ATTENTE', 'CONFIRMEE')
+                    ), 0) AS places_disponibles
+             FROM departs d
+             JOIN trajets t ON t.id = d.trajet_id
+             JOIN vehicules v ON v.id = d.vehicule_id
+             WHERE d.statut = 'PROGRAMME' AND t.actif = 1 AND v.statut = 'DISPONIBLE'
+               AND datetime(d.date_heure_depart) >= datetime(:now)
+               AND v.capacite - COALESCE((
+                    SELECT SUM(r.nombre_places) FROM reservations r
+                    WHERE r.depart_id = d.id AND r.statut IN ('EN_ATTENTE', 'CONFIRMEE')
+               ), 0) <= :threshold
+             ORDER BY d.date_heure_depart, d.id"
+        );
+        $statement->execute(['now' => $nowLocal, 'threshold' => $threshold]);
+
+        return $statement->fetchAll();
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function pendingReservationsForPastDepartures(string $nowLocal): array
+    {
+        $statement = $this->db->prepare(
+            "SELECT r.id, r.nombre_places, d.date_heure_depart,
+                    vo.prenom AS voyageur_prenom, vo.nom AS voyageur_nom,
+                    t.ville_depart, t.ville_arrivee
+             FROM reservations r
+             JOIN departs d ON d.id = r.depart_id
+             JOIN voyageurs vo ON vo.id = r.voyageur_id
+             JOIN trajets t ON t.id = d.trajet_id
+             WHERE r.statut = 'EN_ATTENTE' AND datetime(d.date_heure_depart) < datetime(:now)
+             ORDER BY d.date_heure_depart, r.id"
+        );
+        $statement->execute(['now' => $nowLocal]);
+
+        return $statement->fetchAll();
+    }
+
     /** @return array{revenus_confirmes:int,reservations_confirmees:int,reservations_en_attente:int} */
     public function summary(string $dateDebut, string $dateFin): array
     {

@@ -91,6 +91,11 @@ class Vehicule
                  marque = :marque,
                  modele = :modele,
                  capacite = :capacite,
+                 statut_avant_inactivation = CASE
+                    WHEN :statut_avant = \'INACTIF\' AND statut <> \'INACTIF\' THEN statut
+                    WHEN :statut_nettoyage = \'INACTIF\' THEN statut_avant_inactivation
+                    ELSE NULL
+                 END,
                  statut = :statut
              WHERE id = :id'
         );
@@ -100,6 +105,8 @@ class Vehicule
             'marque' => $brand,
             'modele' => $model,
             'capacite' => $capacity,
+            'statut_avant' => $status,
+            'statut_nettoyage' => $status,
             'statut' => $status,
         ]);
 
@@ -116,7 +123,7 @@ class Vehicule
 
     public function setInactive(int $id): bool
     {
-        $statement = $this->db->prepare("UPDATE vehicules SET statut = 'INACTIF' WHERE id = :id");
+        $statement = $this->db->prepare("UPDATE vehicules SET statut_avant_inactivation = CASE WHEN statut <> 'INACTIF' THEN statut ELSE statut_avant_inactivation END, statut = 'INACTIF' WHERE id = :id");
         $statement->execute(['id' => $id]);
 
         return $statement->rowCount() > 0 || $this->find($id) !== false;

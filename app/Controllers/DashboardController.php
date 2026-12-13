@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\ListFilters;
 use App\Models\TableauDeBord;
+use App\Models\UserPreference;
 use DateInterval;
 use DatePeriod;
 use DateTimeImmutable;
@@ -60,6 +61,7 @@ final class DashboardController
         $dateStart = $start->format('Y-m-d');
         $dateEnd = $end->format('Y-m-d');
         $model = new TableauDeBord(Flight::db());
+        $preferences = (new UserPreference(Flight::db()))->forUser((int) Auth::user()['id']);
         $summary = $model->summary($dateStart, $dateEnd);
         $confirmedByDay = $model->confirmedReservationsByDay($dateStart, $dateEnd);
         $series = [];
@@ -108,8 +110,15 @@ final class DashboardController
             'maxValue' => $maxValue,
             'plot' => $plot,
             'today' => $today->format('Y-m-d'),
-            'canViewReservations' => (Auth::user()['role'] ?? '') === 'GESTIONNAIRE',
+            'canViewReservations' => in_array(Auth::user()['role'] ?? '', ['GESTIONNAIRE', 'ADMINISTRATEUR'], true),
+            'alertsEnabled' => (int) $preferences['notifications_enabled'] === 1,
+            'lowSeatDepartures' => (int) $preferences['notifications_enabled'] === 1
+                ? $model->lowAvailabilityDepartures((new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:s'))
+                : [],
+            'pendingPastDepartures' => (int) $preferences['notifications_enabled'] === 1
+                ? $model->pendingReservationsForPastDepartures((new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:s'))
+                : [],
         ], 'body_content');
-        Flight::render('layout', ['title' => 'Tableau de bord - Taxi-Brousse Manager']);
+        Flight::render('layout', ['title' => \App\Core\Locale::text('dashboard') . ' - Taxi-Brousse Manager']);
     }
 }

@@ -10,17 +10,20 @@ use App\Core\Navigation;
 use App\Models\Reservation;
 use App\Models\Trajet;
 use App\Models\Voyageur;
+use DateTimeImmutable;
+use DateTimeZone;
 use Flight;
 
 class ReservationController
 {
     private const ROLES = ['UTILISATEUR', 'GESTIONNAIRE'];
+    private const READ_ROLES = ['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'];
     private const STATUS_ROLES = ['GESTIONNAIRE'];
 
     public static function index(): void
     {
         Navigation::rememberList('reservations');
-        if (!Auth::requireRoles(self::ROLES)) {
+        if (!Auth::requireRoles(self::READ_ROLES)) {
             return;
         }
 
@@ -31,21 +34,23 @@ class ReservationController
             'date_debut' => ListFilters::date($query->date_debut ?? ''),
             'date_fin' => ListFilters::date($query->date_fin ?? ''),
             'trajet_id' => ListFilters::positiveInt($query->trajet_id ?? null),
+            'depart_passe' => ListFilters::choice($query->depart_passe ?? null, ['0', '1'], '0'),
             'sort' => ListFilters::choice($query->sort ?? null, ['date', 'voyageur', 'trajet', 'montant', 'statut'], 'date'),
             'direction' => ListFilters::choice($query->direction ?? null, ['asc', 'desc'], 'desc'),
         ];
 
         Flight::render('reservations', [
-            'reservations' => (new Reservation(Flight::db()))->allWithDetails($filters),
+            'reservations' => (new Reservation(Flight::db()))->allWithDetails($filters + ['now' => (new DateTimeImmutable('now', new DateTimeZone('Indian/Antananarivo')))->format('Y-m-d H:i:s')]),
             'trajets' => (new Trajet(Flight::db()))->options(),
             'filters' => $filters,
+            'canCreate' => in_array(Auth::user()['role'] ?? '', self::ROLES, true),
         ], 'body_content');
         Flight::render('layout', ['title' => 'Réservations - Taxi-Brousse Manager']);
     }
 
     public static function show(string $id): void
     {
-        if (!Auth::requireRoles(self::ROLES)) {
+        if (!Auth::requireRoles(self::READ_ROLES)) {
             return;
         }
 

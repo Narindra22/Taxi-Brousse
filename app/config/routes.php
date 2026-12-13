@@ -9,6 +9,7 @@ use App\Controllers\VehiculeController;
 use App\Controllers\ReservationController;
 use App\Controllers\DashboardController;
 use App\Controllers\SecurityController;
+use App\Controllers\CorbeilleController;
 
 Flight::route('GET /tableau-de-bord', [DashboardController::class, 'index']);
 Flight::route('GET /', [HomeController::class, 'index']);
@@ -60,9 +61,13 @@ Flight::route('POST /verifier-email/renvoyer', [SecurityController::class, 'rese
 Flight::route('GET /verifier-email/confirmer', [SecurityController::class, 'confirmationForm']);
 Flight::route('POST /verifier-email/confirmer', [SecurityController::class, 'confirmVerification']);
 Flight::route('GET /admin/journal', [SecurityController::class, 'audit']);
+Flight::route('GET /admin/corbeille', [CorbeilleController::class, 'index']);
+Flight::route('POST /admin/corbeille/@type/@id/restaurer', [CorbeilleController::class, 'restore']);
+Flight::route('POST /admin/corbeille/@type/@id/supprimer-definitivement', [CorbeilleController::class, 'deletePermanently']);
 Flight::route('GET /profil', [AuthController::class, 'profile']);
 Flight::route('POST /profil', [AuthController::class, 'updateProfile']);
 Flight::route('POST /profil/mot-de-passe', [AuthController::class, 'changePassword']);
+Flight::route('POST /profil/preferences', [AuthController::class, 'updatePreferences']);
 Flight::route('GET /admin/utilisateurs', [AuthController::class, 'users']);
 Flight::route('POST /admin/utilisateurs', [AuthController::class, 'createUser']);
 Flight::route('POST /admin/utilisateurs/@id/role', [AuthController::class, 'updateUserRole']);
