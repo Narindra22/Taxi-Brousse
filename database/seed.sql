@@ -2,9 +2,9 @@
 PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
 
-INSERT OR IGNORE INTO utilisateurs (nom, prenom, email, mot_de_passe_hash, role_id)
+INSERT OR IGNORE INTO utilisateurs (nom, prenom, email, mot_de_passe_hash, role_id, email_verified_at)
 SELECT 'Demo', 'Utilisateur', 'demo.utilisateur@example.test',
-       '$2y$10$SanUox9ZPf3Et70ps4/lnujsFjTAgE7CR.DWEnl77.LZVQlh.ob96', id
+       '$2y$10$SanUox9ZPf3Et70ps4/lnujsFjTAgE7CR.DWEnl77.LZVQlh.ob96', id, datetime('now')
 FROM roles WHERE nom = 'UTILISATEUR';
 
 INSERT OR IGNORE INTO vehicules (immatriculation, marque, modele, capacite, statut)

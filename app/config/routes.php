@@ -8,6 +8,7 @@ use App\Controllers\DepartController;
 use App\Controllers\VehiculeController;
 use App\Controllers\ReservationController;
 use App\Controllers\DashboardController;
+use App\Controllers\SecurityController;
 
 Flight::route('GET /tableau-de-bord', [DashboardController::class, 'index']);
 Flight::route('GET /', [HomeController::class, 'index']);
@@ -50,6 +51,15 @@ Flight::route('POST /admin/vehicules/@id/supprimer-definitivement', [VehiculeCon
 Flight::route('GET /connexion', [AuthController::class, 'loginForm']);
 Flight::route('POST /connexion', [AuthController::class, 'login']);
 Flight::route('POST /deconnexion', [AuthController::class, 'logout']);
+Flight::route('GET /mot-de-passe-oublie', [SecurityController::class, 'forgotForm']);
+Flight::route('POST /mot-de-passe-oublie', [SecurityController::class, 'requestReset']);
+Flight::route('GET /reinitialiser-mot-de-passe', [SecurityController::class, 'resetForm']);
+Flight::route('POST /reinitialiser-mot-de-passe', [SecurityController::class, 'resetPassword']);
+Flight::route('GET /verifier-email', [SecurityController::class, 'verification']);
+Flight::route('POST /verifier-email/renvoyer', [SecurityController::class, 'resendVerification']);
+Flight::route('GET /verifier-email/confirmer', [SecurityController::class, 'confirmationForm']);
+Flight::route('POST /verifier-email/confirmer', [SecurityController::class, 'confirmVerification']);
+Flight::route('GET /admin/journal', [SecurityController::class, 'audit']);
 Flight::route('GET /profil', [AuthController::class, 'profile']);
 Flight::route('POST /profil', [AuthController::class, 'updateProfile']);
 Flight::route('POST /profil/mot-de-passe', [AuthController::class, 'changePassword']);

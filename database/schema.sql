@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     mot_de_passe_hash TEXT NOT NULL,
     role_id INTEGER NOT NULL,
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    email_verified_at TEXT,
+    pending_email TEXT,
     cree_le TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (role_id) REFERENCES roles(id)
         ON UPDATE CASCADE
@@ -113,6 +115,41 @@ CREATE INDEX IF NOT EXISTS idx_reservations_depart
 
 CREATE INDEX IF NOT EXISTS idx_reservations_utilisateur
     ON reservations(utilisateur_id);
+
+CREATE TABLE IF NOT EXISTS account_security_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    purpose TEXT NOT NULL CHECK (purpose IN ('PASSWORD_RESET', 'EMAIL_VERIFICATION')),
+    token_hash TEXT NOT NULL UNIQUE,
+    email_to_verify TEXT,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_security_tokens_user_purpose
+    ON account_security_tokens(user_id, purpose, expires_at);
+
+CREATE TABLE IF NOT EXISTS security_request_limits (
+    purpose TEXT NOT NULL,
+    subject_hash TEXT NOT NULL,
+    window_started_at TEXT NOT NULL,
+    request_count INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (purpose, subject_hash)
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_user_id INTEGER,
+    action TEXT NOT NULL,
+    target_type TEXT,
+    target_id INTEGER,
+    details TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (actor_user_id) REFERENCES utilisateurs(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_user_id, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_departs_trajet_date
     ON departs(trajet_id, date_heure_depart);

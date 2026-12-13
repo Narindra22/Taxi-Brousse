@@ -16,7 +16,7 @@ class Utilisateur
     public function findActiveByEmail(string $email): array|false
     {
         $statement = $this->db->prepare(
-            'SELECT u.id, u.nom, u.prenom, u.email, u.mot_de_passe_hash, r.nom AS role
+            'SELECT u.id, u.nom, u.prenom, u.email, u.email_verified_at, u.mot_de_passe_hash, r.nom AS role
              FROM utilisateurs u
              JOIN roles r ON r.id = u.role_id
              WHERE u.email = :email AND u.actif = 1

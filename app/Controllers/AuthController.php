@@ -6,6 +6,9 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Navigation;
+use App\Core\SecurityMailer;
+use App\Models\AuditLog;
+use App\Models\SecurityToken;
 use App\Models\Utilisateur;
 use Flight;
 use PDOException;
@@ -14,7 +17,7 @@ class AuthController
 {
     public static function profile(): void
     {
-        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'], false)) {
             return;
         }
 
@@ -30,7 +33,7 @@ class AuthController
 
     public static function updateProfile(): void
     {
-        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'], false)) {
             return;
         }
         if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
@@ -59,11 +62,29 @@ class AuthController
         $model = new Utilisateur(Flight::db());
         if ($errors === []) {
             try {
-                $model->updateProfile($user['id'], $values['nom'], $values['prenom'], $values['email']);
+                $currentEmail = $user['email'];
+                if (strcasecmp($currentEmail, $values['email']) === 0) {
+                    $statement = Flight::db()->prepare('UPDATE utilisateurs SET nom=:nom,prenom=:prenom,email_verified_at=CASE WHEN pending_email IS NOT NULL AND email_verified_at IS NULL THEN datetime(\'now\') ELSE email_verified_at END,pending_email=NULL WHERE id=:id');
+                    $statement->execute(['nom' => $values['nom'], 'prenom' => $values['prenom'], 'id' => $user['id']]);
+                } else {
+                    $duplicate = Flight::db()->prepare('SELECT 1 FROM utilisateurs WHERE email=:email COLLATE NOCASE AND id<>:id UNION SELECT 1 FROM utilisateurs WHERE pending_email=:email COLLATE NOCASE AND id<>:id LIMIT 1');
+                    $duplicate->execute(['email' => $values['email'], 'id' => $user['id']]);
+                    if ($duplicate->fetchColumn() !== false) {
+                        $errors[] = 'Un autre compte utilise déjà cette adresse e-mail.';
+                    } else {
+                    $statement = Flight::db()->prepare('UPDATE utilisateurs SET nom=:nom,prenom=:prenom,pending_email=:email,email_verified_at=NULL WHERE id=:id');
+                    $statement->execute(['nom' => $values['nom'], 'prenom' => $values['prenom'], 'email' => $values['email'], 'id' => $user['id']]);
+                    $token = (new SecurityToken(Flight::db()))->issue((int) $user['id'], 'EMAIL_VERIFICATION', $values['email']);
+                    SecurityMailer::send('EMAIL_VERIFICATION', $values['email'], $token, '/verifier-email/confirmer');
+                    }
+                }
+                if ($errors !== []) {
+                    self::renderProfile($errors, $values, null);
+                    return;
+                }
                 $_SESSION['user']['nom'] = $values['nom'];
                 $_SESSION['user']['prenom'] = $values['prenom'];
-                $_SESSION['user']['email'] = $values['email'];
-                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Votre profil a été mis à jour.'];
+                $_SESSION['flash'] = ['type' => 'success', 'message' => strcasecmp($currentEmail, $values['email']) === 0 ? 'Votre profil a été mis à jour.' : 'Profil mis à jour. Confirmez la nouvelle adresse e-mail depuis le lien envoyé.'];
                 Flight::redirect('/profil');
                 return;
             } catch (PDOException $exception) {
@@ -80,7 +101,7 @@ class AuthController
 
     public static function changePassword(): void
     {
-        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'], false)) {
             return;
         }
         if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
@@ -143,6 +164,7 @@ class AuthController
         $account = (new Utilisateur(Flight::db()))->findActiveByEmail($email);
 
         if ($account === false || !password_verify($password, $account['mot_de_passe_hash'])) {
+            (new AuditLog(Flight::db()))->record(null, 'LOGIN_FAILED');
             self::renderLogin(['Identifiants incorrects ou compte inactif.'], $email);
             return;
         }
@@ -154,6 +176,7 @@ class AuthController
             'prenom' => $account['prenom'],
             'email' => $account['email'],
             'role' => $account['role'],
+            'email_verified_at' => $account['email_verified_at'] ?? null,
         ];
         unset($_SESSION['csrf_token']);
         Flight::redirect('/');
@@ -240,7 +263,14 @@ class AuthController
         $old = compact('nom', 'prenom', 'email', 'role');
         if ($errors === []) {
             try {
-                (new Utilisateur(Flight::db()))->create($nom, $prenom, $email, $password, $role);
+                $model = new Utilisateur(Flight::db());
+                $model->create($nom, $prenom, $email, $password, $role);
+                $created = $model->findActiveByEmail($email);
+                if ($created) {
+                    $token = (new SecurityToken(Flight::db()))->issue((int) $created['id'], 'EMAIL_VERIFICATION', $email);
+                    SecurityMailer::send('EMAIL_VERIFICATION', $email, $token, '/verifier-email/confirmer');
+                    (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'USER_CREATED', 'utilisateur', (int) $created['id']);
+                }
                 Flight::redirect('/admin/utilisateurs?created=1');
                 return;
             } catch (PDOException $exception) {
@@ -289,6 +319,7 @@ class AuthController
             Flight::halt(404, 'Compte introuvable.');
             return;
         }
+        (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'ROLE_CHANGED', 'utilisateur', $userId, ['role' => $role]);
 
         Flight::redirect('/admin/utilisateurs?updated=1');
     }
@@ -316,6 +347,7 @@ class AuthController
             Flight::halt(404, 'Compte introuvable.');
             return;
         }
+        (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'USER_STATUS_CHANGED', 'utilisateur', $userId);
 
         Flight::redirect('/admin/utilisateurs?updated=1');
     }
@@ -358,6 +390,7 @@ class AuthController
 
         try {
             $model->deletePermanently($userId);
+            (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'USER_DELETED', 'utilisateur', $userId);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le compte a été supprimé définitivement.'];
         } catch (PDOException $exception) {
             if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {

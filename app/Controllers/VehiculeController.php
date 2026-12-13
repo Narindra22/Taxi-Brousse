@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\Navigation;
 use App\Core\Text;
 use App\Models\Vehicule;
+use App\Models\AuditLog;
 use Flight;
 use PDOException;
 
@@ -151,6 +152,7 @@ class VehiculeController
             self::notFound();
             return;
         }
+        (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'VEHICULE_DEACTIVATED', 'vehicule', $vehiculeId);
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été désactivé.'];
         Flight::redirect(Navigation::listUrl('vehicules', '/vehicules'));
     }
@@ -173,6 +175,7 @@ class VehiculeController
         }
         try {
             $model->deletePermanently($vehiculeId);
+            (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'VEHICULE_DELETED', 'vehicule', $vehiculeId);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été supprimé définitivement.'];
         } catch (PDOException $exception) {
             if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {
