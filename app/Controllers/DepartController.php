@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\ListFilters;
 use App\Core\Navigation;
 use App\Models\Depart;
+use App\Models\AuditLog;
 use App\Models\Trajet;
 use DateTimeImmutable;
 use Flight;
@@ -140,6 +141,7 @@ class DepartController
             self::notFound();
             return;
         }
+        (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'DEPART_CANCELLED', 'depart', $departId);
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été annulé.'];
         Flight::redirect(Navigation::listUrl('departs', '/departs'));
     }
@@ -162,6 +164,7 @@ class DepartController
         }
         try {
             $model->deletePermanently($departId);
+            (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'DEPART_DELETED', 'depart', $departId);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été supprimé définitivement.'];
         } catch (PDOException $exception) {
             if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {

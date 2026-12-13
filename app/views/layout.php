@@ -18,12 +18,13 @@
                 <?php if (in_array($currentUser['role'], ['UTILISATEUR', 'GESTIONNAIRE'], true)): ?><a href="/reservations">Réservations</a><?php endif; ?>
                 <span><?= htmlspecialchars($currentUser['prenom'] . ' ' . $currentUser['nom'] . ' — ' . $currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
                 <a href="/profil">Mon profil</a>
+                <?php if (empty($currentUser['email_verified_at'])): ?><a href="/verifier-email">Vérifier l’e-mail</a><?php endif; ?>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/tableau-de-bord">Tableau de bord</a><?php endif; ?>
                 <a href="/reservations/nouvelle">Nouvelle réservation</a>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/vehicules">Véhicules</a><?php endif; ?>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/trajets/nouveau">Nouveau trajet</a><?php endif; ?>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/departs/nouveau">Nouveau départ</a><?php endif; ?>
-                <?php if ($currentUser['role'] === 'ADMINISTRATEUR'): ?><a href="/admin/utilisateurs">Comptes</a><?php endif; ?>
+                <?php if ($currentUser['role'] === 'ADMINISTRATEUR'): ?><a href="/admin/utilisateurs">Comptes</a><a href="/admin/journal">Journal d’audit</a><?php endif; ?>
                 <form class="logout-form" action="/deconnexion" method="post" data-loading>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Core\Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                     <button type="submit">Déconnexion</button>

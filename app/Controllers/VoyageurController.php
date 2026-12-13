@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\ListFilters;
 use App\Core\Navigation;
 use App\Models\Voyageur;
+use App\Models\AuditLog;
 use Flight;
 use PDOException;
 
@@ -158,6 +159,7 @@ class VoyageurController
         }
         $voyageurId = self::validId($id);
         $result = (new Voyageur(Flight::db()))->deactivate($voyageurId);
+        if ($result === 'deactivated') (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'VOYAGEUR_DEACTIVATED', 'voyageur', $voyageurId);
         $messages = [
             'deactivated' => ['success', 'Le voyageur a été désactivé.'],
             'already_inactive' => ['error', 'Ce voyageur est déjà désactivé.'],
@@ -212,6 +214,7 @@ class VoyageurController
 
         try {
             $model->deletePermanently($voyageurId);
+            (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'VOYAGEUR_DELETED', 'voyageur', $voyageurId);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le voyageur a été supprimé définitivement.'];
         } catch (PDOException $exception) {
             if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {

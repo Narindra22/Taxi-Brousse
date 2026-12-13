@@ -26,7 +26,7 @@ final class Auth
         session_start();
     }
 
-    /** @return array{id:int, nom:string, prenom:string, email:string, role:string}|null */
+    /** @return array{id:int, nom:string, prenom:string, email:string, role:string, email_verified_at?:?string}|null */
     public static function user(): ?array
     {
         $user = $_SESSION['user'] ?? null;
@@ -51,7 +51,7 @@ final class Auth
     }
 
     /** @param list<string> $roles */
-    public static function requireRoles(array $roles): bool
+    public static function requireRoles(array $roles, bool $requireVerifiedEmail = true): bool
     {
         $user = self::user();
         if ($user === null) {
@@ -60,7 +60,7 @@ final class Auth
         }
 
         $statement = Flight::db()->prepare(
-            'SELECT u.nom, u.prenom, u.email, u.actif, r.nom AS role
+            'SELECT u.nom, u.prenom, u.email, u.actif, u.email_verified_at, r.nom AS role
              FROM utilisateurs u JOIN roles r ON r.id = u.role_id
              WHERE u.id = :id LIMIT 1'
         );
@@ -78,10 +78,16 @@ final class Auth
             'prenom' => $currentAccount['prenom'],
             'email' => $currentAccount['email'],
             'role' => $currentAccount['role'],
+            'email_verified_at' => $currentAccount['email_verified_at'],
         ];
 
         if (!in_array($currentAccount['role'], $roles, true)) {
             Flight::halt(403, 'Accès interdit. Votre rôle ne permet pas cette action.');
+            return false;
+        }
+
+        if ($requireVerifiedEmail && empty($currentAccount['email_verified_at'])) {
+            Flight::redirect('/verifier-email');
             return false;
         }
 

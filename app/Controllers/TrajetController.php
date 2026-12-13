@@ -9,6 +9,7 @@ use App\Core\ListFilters;
 use App\Core\Navigation;
 use App\Core\Text;
 use App\Models\Trajet;
+use App\Models\AuditLog;
 use Flight;
 use PDOException;
 
@@ -162,6 +163,7 @@ class TrajetController
             'type' => 'success',
             'message' => $activeValue === '1' ? 'Le trajet a été réactivé.' : 'Le trajet a été désactivé.',
         ];
+        if ($activeValue === '0') (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'TRAJET_DEACTIVATED', 'trajet', $trajetId);
         Flight::redirect(Navigation::withQuery(Navigation::listUrl('trajets', '/trajets'), ['actif' => $activeValue]));
     }
 
@@ -183,6 +185,7 @@ class TrajetController
         }
         try {
             $model->deletePermanently($trajetId);
+            (new AuditLog(Flight::db()))->record((int) Auth::user()['id'], 'TRAJET_DELETED', 'trajet', $trajetId);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le trajet a été supprimé définitivement.'];
         } catch (PDOException $exception) {
             if (!str_contains($exception->getMessage(), 'FOREIGN KEY constraint failed')) {

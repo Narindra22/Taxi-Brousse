@@ -64,7 +64,10 @@ try {
         'hash' => password_hash($password, PASSWORD_DEFAULT),
         'role_id' => $roleId,
     ]);
-    fwrite(STDOUT, "Compte administrateur créé. Connectez-vous sur /connexion.\n");
+    $userId = (int) $db->lastInsertId();
+    $token = (new \App\Models\SecurityToken($db))->issue($userId, 'EMAIL_VERIFICATION', $email);
+    \App\Core\SecurityMailer::send('EMAIL_VERIFICATION', $email, $token, '/verifier-email/confirmer');
+    fwrite(STDOUT, "Compte administrateur créé. Connectez-vous puis consultez storage/outbox.log pour le lien de vérification local.\n");
 } catch (PDOException $exception) {
     if (str_contains($exception->getMessage(), 'UNIQUE constraint failed')) {
         fwrite(STDERR, "Cette adresse e-mail est déjà utilisée.\n");
