@@ -45,7 +45,8 @@
 <?php if ($reservations === []): ?>
     <p role="status">Aucune réservation ne correspond à ces critères. <a href="/reservations">Effacer les filtres</a> ou <a href="/reservations/nouvelle">créer une réservation</a>.</p>
 <?php else: ?>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Liste des réservations" tabindex="0">
+        <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
         <table>
             <thead>
                 <tr>

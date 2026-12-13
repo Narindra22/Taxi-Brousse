@@ -50,7 +50,8 @@
     <?php if ($users === []): ?>
         <p role="status">Aucun compte enregistré. Utilisez le formulaire ci-dessus pour créer un compte.</p>
     <?php else: ?>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Comptes existants" tabindex="0">
+            <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
             <table>
                 <thead><tr><th>Nom</th><th>Prénom</th><th>E-mail</th><th>Rôle et état</th></tr></thead>
                 <tbody>

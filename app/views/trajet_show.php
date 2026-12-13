@@ -13,7 +13,8 @@
     <?php if ($departs === []): ?>
         <p>Aucun départ n'est encore programmé pour ce trajet.</p>
     <?php else: ?>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Départs associés à ce trajet" tabindex="0">
+            <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
             <table>
                 <thead>
                     <tr><th>Date</th><th>Heure</th><th>Véhicule</th><th>Statut</th></tr>

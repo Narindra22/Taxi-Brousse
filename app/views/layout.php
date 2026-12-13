@@ -4,12 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($title ?? 'Taxi-Brousse Manager', ENT_QUOTES, 'UTF-8') ?></title>
-    <link rel="stylesheet" href="/assets/css/style.css?v=3">
+    <link rel="stylesheet" href="/assets/css/style.css?v=4">
 </head>
 <body>
     <main class="container">
         <nav class="navigation" aria-label="Navigation principale">
-            <a href="/">Taxi-Brousse</a>
+            <a class="brand" href="/">
+                <span class="brand-mark" aria-hidden="true">TB</span>
+                <span>Taxi-Brousse</span>
+            </a>
             <a href="/trajets">Trajets</a>
             <a href="/departs">Départs</a>
             <?php $currentUser = \App\Core\Auth::user(); ?>

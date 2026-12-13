@@ -9,7 +9,8 @@
 <?php if ($vehicules === []): ?>
     <p role="status">Aucun véhicule n'est enregistré pour le moment. Utilisez « Ajouter un véhicule » pour commencer.</p>
 <?php else: ?>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Liste des véhicules" tabindex="0">
+        <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
         <table>
             <thead>
                 <tr><th>Immatriculation</th><th>Marque</th><th>Modèle</th><th>Capacité</th><th>Statut</th><th>Action</th></tr>

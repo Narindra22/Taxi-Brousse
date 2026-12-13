@@ -36,7 +36,8 @@
 <?php if ($trajets === []): ?>
     <p role="status">Aucun trajet ne correspond à ces critères. <a href="/trajets">Effacer les filtres</a><?php if ($canManage): ?> ou <a href="/trajets/nouveau">créer un trajet</a><?php endif; ?>.</p>
 <?php else: ?>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Liste des trajets" tabindex="0">
+        <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
         <table>
             <thead>
                 <tr>

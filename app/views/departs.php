@@ -50,7 +50,8 @@
     <p role="status">Aucun départ ne correspond à ces critères. <a href="/departs">Effacer les filtres</a><?php if ($canManage): ?> ou <a href="/departs/nouveau">programmer un départ</a><?php endif; ?>.</p>
 <?php else: ?>
     <?php $currentUser = \App\Core\Auth::user(); ?>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Liste des départs" tabindex="0">
+        <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
         <table>
             <thead>
                 <tr><th>Date et heure</th><th>Trajet</th><th>Véhicule</th><th>Statut</th><th>Action</th></tr>

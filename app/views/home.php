@@ -43,7 +43,8 @@
     <?php if ($voyageurs === []): ?>
         <p role="status">Aucun voyageur ne correspond à cette recherche. <a href="/voyageurs">Effacer la recherche</a> ou ajoutez un voyageur avec le formulaire ci-dessus.</p>
     <?php else: ?>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Liste des voyageurs et actions" tabindex="0">
+            <p class="table-scroll-hint">Sur téléphone, faites défiler le tableau horizontalement.</p>
             <table>
                 <thead><tr><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>E-mail</th><?php if ($isAdmin): ?><th>État</th><?php endif; ?><th>Actions</th></tr></thead>
                 <tbody>

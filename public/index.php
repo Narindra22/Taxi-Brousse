@@ -14,7 +14,7 @@ Flight::map('error', static function (Throwable $exception): void {
         ->cache(0)
         ->clearBody()
         ->status(500)
-        ->write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Erreur - Taxi-Brousse</title><link rel="stylesheet" href="/assets/css/style.css?v=3"></head><body><main class="container"><h1>Une erreur est survenue</h1><p>Votre demande n’a pas abouti. Réessayez dans quelques instants.</p><a href="/">Retour à l’accueil</a></main></body></html>')
+        ->write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Erreur - Taxi-Brousse</title><link rel="stylesheet" href="/assets/css/style.css?v=4"></head><body><main class="container"><h1>Une erreur est survenue</h1><p>Votre demande n’a pas abouti. Réessayez dans quelques instants.</p><a href="/">Retour à l’accueil</a></main></body></html>')
         ->send();
 });
 
