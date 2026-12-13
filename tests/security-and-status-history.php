@@ -6,8 +6,10 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use App\Models\Reservation;
 use App\Models\SecurityToken;
+use App\Controllers\AuthController;
 use App\Controllers\ReservationController;
 use App\Controllers\SecurityController;
+use App\Core\Auth;
 
 $db = new PDO('sqlite::memory:', null, null, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -171,6 +173,7 @@ $request = (object) [
 $rendered = [];
 $haltStatus = null;
 $resetMessage = null;
+$redirectUrl = null;
 Flight::map('db', static fn () => $db);
 Flight::map('request', static fn () => $request);
 Flight::map('render', static function (string $view, ?array $data = null, ?string $key = null) use (&$rendered, &$resetMessage): void {
@@ -181,6 +184,9 @@ Flight::map('render', static function (string $view, ?array $data = null, ?strin
 });
 Flight::map('halt', static function (int $status, string $message = '') use (&$haltStatus): void {
     $haltStatus = $status;
+});
+Flight::map('redirect', static function (string $url) use (&$redirectUrl): void {
+    $redirectUrl = $url;
 });
 
 $_SESSION = ['csrf_token' => 'security-test-csrf'];
@@ -219,6 +225,52 @@ $check(
     'lien de réinitialisation expiré refusé avec un message clair'
 );
 
+$resetToken = $tokens->issue($demoUserId, 'PASSWORD_RESET');
+$request->data = (object) [
+    'csrf_token' => 'security-test-csrf',
+    'token' => $resetToken,
+    'password' => 'UpdatedSecurePassword2026!',
+    'password_confirmation' => 'UpdatedSecurePassword2026!',
+];
+$rendered = [];
+SecurityController::resetPassword();
+$resetSuccess = array_values(array_filter($rendered, static fn (array $item): bool => $item['view'] === 'reset_password'))[0] ?? null;
+$passwordQuery = $db->prepare('SELECT mot_de_passe_hash FROM utilisateurs WHERE id = :id');
+$passwordQuery->execute(['id' => $demoUserId]);
+$check(
+    $resetSuccess !== null
+        && $resetSuccess['data']['done'] === true
+        && password_verify('UpdatedSecurePassword2026!', $passwordQuery->fetchColumn()),
+    'réinitialisation complète du mot de passe réussie'
+);
+
+$oldEmail = 'demo.utilisateur@example.test';
+$newEmail = 'verified-new-address@example.test';
+$db->prepare('UPDATE utilisateurs SET pending_email = :email, email_verified_at = NULL WHERE id = :id')
+    ->execute(['email' => $newEmail, 'id' => $demoUserId]);
+$verificationToken = $tokens->issue($demoUserId, 'EMAIL_VERIFICATION', $newEmail);
+$_SESSION['user'] = ['id' => $demoUserId];
+$redirectUrl = null;
+$check(
+    !Auth::requireRoles(['UTILISATEUR']) && $redirectUrl === '/verifier-email',
+    'accès privé bloqué avant la vérification de la nouvelle adresse'
+);
+$request->data = (object) ['csrf_token' => 'security-test-csrf', 'token' => $verificationToken];
+$redirectUrl = null;
+SecurityController::confirmVerification();
+$accountQuery = $db->prepare('SELECT email, pending_email, email_verified_at FROM utilisateurs WHERE id = :id');
+$accountQuery->execute(['id' => $demoUserId]);
+$verifiedAccount = $accountQuery->fetch();
+$check(
+    $redirectUrl === '/profil'
+        && $verifiedAccount['email'] === $newEmail
+        && $verifiedAccount['pending_email'] === null
+        && $verifiedAccount['email_verified_at'] !== null,
+    'nouvelle adresse confirmée avant le remplacement de l’ancienne'
+);
+$db->prepare('UPDATE utilisateurs SET email = :email WHERE id = :id')
+    ->execute(['email' => $oldEmail, 'id' => $demoUserId]);
+
 $_SESSION['user'] = ['id' => $demoUserId];
 $rendered = [];
 $haltStatus = null;
@@ -231,6 +283,30 @@ $rendered = [];
 $haltStatus = null;
 SecurityController::audit();
 $check($haltStatus === null && $rendered !== [], 'accès au journal autorisé à un administrateur');
+
+$_SESSION['user'] = ['id' => $demoUserId];
+$request->data = (object) [
+    'csrf_token' => 'security-test-csrf',
+    'email' => $oldEmail,
+    'password' => 'mot-de-passe-incorrect',
+];
+$rendered = [];
+AuthController::login();
+$failedLogin = $db->query("SELECT actor_user_id, details FROM audit_logs WHERE action = 'LOGIN_FAILED' ORDER BY id DESC LIMIT 1")->fetch();
+$check(
+    $failedLogin !== false && $failedLogin['actor_user_id'] === null && $failedLogin['details'] === null,
+    'échec de connexion journalisé sans adresse ni mot de passe'
+);
+
+$_SESSION['user'] = ['id' => $adminId];
+$rendered = [];
+SecurityController::audit();
+$auditView = array_values(array_filter($rendered, static fn (array $item): bool => $item['view'] === 'audit_logs'))[0] ?? null;
+$check(
+    $auditView !== null
+        && count(array_filter($auditView['data']['entries'], static fn (array $entry): bool => $entry['action'] === 'LOGIN_FAILED')) > 0,
+    'échec de connexion visible dans le journal administrateur'
+);
 
 $_SESSION['user'] = ['id' => $demoUserId];
 $haltStatus = null;
