@@ -17,6 +17,7 @@
                 <a href="/voyageurs">Voyageurs</a>
                 <?php if (in_array($currentUser['role'], ['UTILISATEUR', 'GESTIONNAIRE'], true)): ?><a href="/reservations">Réservations</a><?php endif; ?>
                 <span><?= htmlspecialchars($currentUser['prenom'] . ' ' . $currentUser['nom'] . ' — ' . $currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
+                <a href="/profil">Mon profil</a>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/tableau-de-bord">Tableau de bord</a><?php endif; ?>
                 <a href="/reservations/nouvelle">Nouvelle réservation</a>
                 <?php if (in_array($currentUser['role'], ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)): ?><a href="/vehicules">Véhicules</a><?php endif; ?>

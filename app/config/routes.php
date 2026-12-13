@@ -50,6 +50,9 @@ Flight::route('POST /admin/vehicules/@id/supprimer-definitivement', [VehiculeCon
 Flight::route('GET /connexion', [AuthController::class, 'loginForm']);
 Flight::route('POST /connexion', [AuthController::class, 'login']);
 Flight::route('POST /deconnexion', [AuthController::class, 'logout']);
+Flight::route('GET /profil', [AuthController::class, 'profile']);
+Flight::route('POST /profil', [AuthController::class, 'updateProfile']);
+Flight::route('POST /profil/mot-de-passe', [AuthController::class, 'changePassword']);
 Flight::route('GET /admin/utilisateurs', [AuthController::class, 'users']);
 Flight::route('POST /admin/utilisateurs', [AuthController::class, 'createUser']);
 Flight::route('POST /admin/utilisateurs/@id/role', [AuthController::class, 'updateUserRole']);

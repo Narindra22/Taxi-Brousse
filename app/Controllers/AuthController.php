@@ -11,6 +11,115 @@ use PDOException;
 
 class AuthController
 {
+    public static function profile(): void
+    {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+            return;
+        }
+
+        $user = Auth::user();
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+        self::renderProfile([], [
+            'nom' => $user['nom'],
+            'prenom' => $user['prenom'],
+            'email' => $user['email'],
+        ], $flash);
+    }
+
+    public static function updateProfile(): void
+    {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $user = Auth::user();
+        $data = Flight::request()->data;
+        $values = [
+            'nom' => trim((string) ($data->nom ?? '')),
+            'prenom' => trim((string) ($data->prenom ?? '')),
+            'email' => trim((string) ($data->email ?? '')),
+        ];
+        $errors = [];
+        if ($values['nom'] === '' || strlen($values['nom']) > 100) {
+            $errors[] = 'Le nom est obligatoire (100 caractères maximum).';
+        }
+        if ($values['prenom'] === '' || strlen($values['prenom']) > 100) {
+            $errors[] = 'Le prénom est obligatoire (100 caractères maximum).';
+        }
+        if (strlen($values['email']) > 254 || !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Saisissez une adresse e-mail valide (254 caractères maximum).';
+        }
+
+        $model = new Utilisateur(Flight::db());
+        if ($errors === []) {
+            try {
+                $model->updateProfile($user['id'], $values['nom'], $values['prenom'], $values['email']);
+                $_SESSION['user']['nom'] = $values['nom'];
+                $_SESSION['user']['prenom'] = $values['prenom'];
+                $_SESSION['user']['email'] = $values['email'];
+                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Votre profil a été mis à jour.'];
+                Flight::redirect('/profil');
+                return;
+            } catch (PDOException $exception) {
+                if (str_contains($exception->getMessage(), 'UNIQUE constraint failed')) {
+                    $errors[] = 'Un compte utilise déjà cette adresse e-mail.';
+                } else {
+                    throw $exception;
+                }
+            }
+        }
+
+        self::renderProfile($errors, $values, null);
+    }
+
+    public static function changePassword(): void
+    {
+        if (!Auth::requireRoles(['UTILISATEUR', 'GESTIONNAIRE', 'ADMINISTRATEUR'])) {
+            return;
+        }
+        if (!Auth::verifyCsrf(Flight::request()->data->csrf_token ?? null)) {
+            Flight::halt(400, 'Formulaire expiré. Rechargez la page et réessayez.');
+            return;
+        }
+
+        $user = Auth::user();
+        $data = Flight::request()->data;
+        $currentPassword = (string) ($data->current_password ?? '');
+        $newPassword = (string) ($data->new_password ?? '');
+        $confirmation = (string) ($data->password_confirmation ?? '');
+        $errors = [];
+        $account = (new Utilisateur(Flight::db()))->findById($user['id']);
+        if ($account === false || !password_verify($currentPassword, $account['mot_de_passe_hash'])) {
+            $errors[] = 'Le mot de passe actuel est incorrect.';
+        }
+        if (strlen($newPassword) < 12) {
+            $errors[] = 'Le nouveau mot de passe doit contenir au moins 12 caractères.';
+        }
+        if ($newPassword !== $confirmation) {
+            $errors[] = 'La confirmation du nouveau mot de passe ne correspond pas.';
+        }
+        if ($currentPassword !== '' && $newPassword === $currentPassword) {
+            $errors[] = 'Choisissez un mot de passe différent de l’actuel.';
+        }
+
+        if ($errors !== []) {
+            self::renderProfile($errors, [
+                'nom' => $user['nom'], 'prenom' => $user['prenom'], 'email' => $user['email'],
+            ], null);
+            return;
+        }
+
+        (new Utilisateur(Flight::db()))->updatePassword($user['id'], $newPassword);
+        session_regenerate_id(true);
+        $_SESSION['flash'] = ['type' => 'success', 'message' => 'Votre mot de passe a été modifié.'];
+        Flight::redirect('/profil');
+    }
+
     public static function loginForm(): void
     {
         if (Auth::user() !== null) {
@@ -267,5 +376,17 @@ class AuthController
             'csrfToken' => Auth::csrfToken(),
         ], 'body_content');
         Flight::render('layout', ['title' => 'Connexion - Taxi-Brousse Manager']);
+    }
+
+    /** @param list<string> $errors @param array{nom:string, prenom:string, email:string} $values */
+    private static function renderProfile(array $errors, array $values, ?array $flash): void
+    {
+        Flight::render('profile', [
+            'errors' => $errors,
+            'values' => $values,
+            'flash' => $flash,
+            'csrfToken' => Auth::csrfToken(),
+        ], 'body_content');
+        Flight::render('layout', ['title' => 'Mon profil - Taxi-Brousse Manager']);
     }
 }

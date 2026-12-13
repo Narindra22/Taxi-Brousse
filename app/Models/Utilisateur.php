@@ -52,6 +52,35 @@ class Utilisateur
         ]);
     }
 
+    /** @return array<string, mixed>|false */
+    public function findById(int $id): array|false
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, nom, prenom, email, mot_de_passe_hash
+             FROM utilisateurs WHERE id = :id AND actif = 1 LIMIT 1'
+        );
+        $statement->execute(['id' => $id]);
+
+        return $statement->fetch();
+    }
+
+    public function updateProfile(int $id, string $nom, string $prenom, string $email): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE utilisateurs SET nom = :nom, prenom = :prenom, email = :email
+             WHERE id = :id AND actif = 1'
+        );
+        $statement->execute(['id' => $id, 'nom' => $nom, 'prenom' => $prenom, 'email' => $email]);
+    }
+
+    public function updatePassword(int $id, string $password): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE utilisateurs SET mot_de_passe_hash = :hash WHERE id = :id AND actif = 1'
+        );
+        $statement->execute(['id' => $id, 'hash' => password_hash($password, PASSWORD_DEFAULT)]);
+    }
+
     /** @return array<int, array<string, mixed>> */
     public function roles(): array
     {
