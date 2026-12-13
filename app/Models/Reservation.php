@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\Idempotency;
 use InvalidArgumentException;
 use PDO;
 use Throwable;
@@ -11,6 +12,7 @@ use Throwable;
 /** Data access and atomic capacity checks for reservations. */
 class Reservation
 {
+    private const CREATE_ACTION = 'reservation.create';
     private const ALLOWED_TRANSITIONS = [
         'EN_ATTENTE' => ['CONFIRMEE', 'ANNULEE'],
         'CONFIRMEE' => ['ANNULEE'],
@@ -150,18 +152,65 @@ class Reservation
     }
 
     /**
+     * Checks for a completed submission before mutable availability validation.
+     *
+     * @return array{status:'duplicate'|'idempotency_conflict',reservation_id:?int}|null
+     */
+    public function replaySubmission(
+        int $voyageurId,
+        int $departId,
+        int $utilisateurId,
+        int $nombrePlaces,
+        string $submissionKey
+    ): ?array {
+        if (!Idempotency::isValidKey($submissionKey)) {
+            throw new InvalidArgumentException('Clé de soumission invalide.');
+        }
+
+        $this->db->exec('BEGIN IMMEDIATE');
+        $transactionOpen = true;
+        try {
+            Idempotency::pruneExpired($this->db);
+            $existing = Idempotency::findInCurrentTransaction(
+                $this->db,
+                $utilisateurId,
+                self::CREATE_ACTION,
+                $submissionKey,
+                self::submissionFingerprint($voyageurId, $departId, $nombrePlaces)
+            );
+            $this->db->exec('ROLLBACK');
+            $transactionOpen = false;
+
+            if ($existing === null) {
+                return null;
+            }
+
+            return [
+                'status' => $existing['status'] === 'duplicate' ? 'duplicate' : 'idempotency_conflict',
+                'reservation_id' => $existing['resource_id'],
+            ];
+        } catch (Throwable $exception) {
+            if ($transactionOpen) {
+                $this->db->exec('ROLLBACK');
+            }
+            throw $exception;
+        }
+    }
+
+    /**
      * Creates a reservation only if the departure is still bookable and has
      * enough seats. BEGIN IMMEDIATE serializes competing SQLite writers so two
      * requests cannot both claim the same remaining seats.
      *
-     * @return array{status:'created'|'departure_unavailable'|'not_enough_seats', reservation_id:?int, available_seats:int}
+     * @return array{status:'created'|'duplicate'|'idempotency_conflict'|'departure_unavailable'|'not_enough_seats', reservation_id:?int, available_seats:int}
      */
     public function createIfSeatsAvailable(
         int $voyageurId,
         int $departId,
         int $utilisateurId,
         int $nombrePlaces,
-        int $montantTotal
+        int $montantTotal,
+        ?string $submissionKey = null
     ): array {
         if ($nombrePlaces < 1) {
             throw new InvalidArgumentException('Le nombre de places doit être supérieur à zéro.');
@@ -169,11 +218,37 @@ class Reservation
         if ($montantTotal < 0) {
             throw new InvalidArgumentException('Le montant total ne peut pas être négatif.');
         }
+        if ($submissionKey !== null && !Idempotency::isValidKey($submissionKey)) {
+            throw new InvalidArgumentException('Clé de soumission invalide.');
+        }
+
+        $payloadHash = self::submissionFingerprint($voyageurId, $departId, $nombrePlaces);
 
         $this->db->exec('BEGIN IMMEDIATE');
         $transactionOpen = true;
 
         try {
+            if ($submissionKey !== null) {
+                Idempotency::pruneExpired($this->db);
+                $existing = Idempotency::findInCurrentTransaction(
+                    $this->db,
+                    $utilisateurId,
+                    self::CREATE_ACTION,
+                    $submissionKey,
+                    $payloadHash
+                );
+                if ($existing !== null) {
+                    $this->db->exec('ROLLBACK');
+                    $transactionOpen = false;
+
+                    return [
+                        'status' => $existing['status'] === 'duplicate' ? 'duplicate' : 'idempotency_conflict',
+                        'reservation_id' => $existing['resource_id'],
+                        'available_seats' => 0,
+                    ];
+                }
+            }
+
             $departure = $this->findBookableDeparture($departId);
             if ($departure === false) {
                 $this->db->exec('ROLLBACK');
@@ -211,6 +286,16 @@ class Reservation
                 'montant_total' => $montantTotal,
             ]);
             $reservationId = (int) $this->db->lastInsertId();
+            if ($submissionKey !== null) {
+                Idempotency::recordInCurrentTransaction(
+                    $this->db,
+                    $utilisateurId,
+                    self::CREATE_ACTION,
+                    $submissionKey,
+                    $payloadHash,
+                    $reservationId
+                );
+            }
             $this->db->exec('COMMIT');
             $transactionOpen = false;
 
@@ -226,6 +311,15 @@ class Reservation
 
             throw $exception;
         }
+    }
+
+    private static function submissionFingerprint(int $voyageurId, int $departId, int $nombrePlaces): string
+    {
+        return Idempotency::fingerprint([
+            'voyageur_id' => $voyageurId,
+            'depart_id' => $departId,
+            'nombre_places' => $nombrePlaces,
+        ]);
     }
 
     /** Change a reservation status only when the requested transition is allowed. */

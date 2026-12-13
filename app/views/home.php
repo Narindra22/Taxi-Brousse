@@ -9,6 +9,7 @@
     <h2 id="form-title">Ajouter un voyageur</h2>
     <form action="/voyageurs" method="post" data-loading>
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="submission_key" value="<?= htmlspecialchars($submissionKey, ENT_QUOTES, 'UTF-8') ?>">
         <label for="nom">Nom</label>
         <input id="nom" name="nom" required maxlength="100" value="<?= htmlspecialchars($old['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?>" <?= isset($errors['nom']) ? 'aria-describedby="nom_error"' : '' ?>>
         <?php if (isset($errors['nom'])): ?><p id="nom_error" class="error" role="alert"><?= htmlspecialchars($errors['nom'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>

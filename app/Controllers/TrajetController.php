@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Idempotency;
 use App\Core\ListFilters;
 use App\Core\Navigation;
 use App\Core\Text;
@@ -67,7 +68,7 @@ class TrajetController
             return;
         }
 
-        self::renderForm(self::emptyValues(), [], null);
+        self::renderForm(self::emptyValues(), [], null, Idempotency::newKey());
     }
 
     public static function store(): void
@@ -76,20 +77,51 @@ class TrajetController
             return;
         }
 
-        [$values, $errors, $data] = self::validatedInput();
-        if ($errors !== []) {
-            self::renderForm($values, $errors, null);
+        $submissionKey = trim((string) (Flight::request()->data->submission_key ?? ''));
+        if (!Idempotency::isValidKey($submissionKey)) {
+            Flight::halt(400, 'Identifiant de soumission invalide. Rechargez le formulaire.');
             return;
         }
 
-        $trajetId = (new Trajet(Flight::db()))->create(
-            $values['ville_depart'],
-            $values['ville_arrivee'],
-            $data['distance_km'],
-            $data['duree_estimee_minutes'],
-            $data['tarif'],
-            $data['actif']
+        [$values, $errors, $data] = self::validatedInput();
+        if ($errors !== []) {
+            self::renderForm($values, $errors, null, $submissionKey);
+            return;
+        }
+
+        $user = Auth::user();
+        if ($user === null) {
+            Flight::redirect('/connexion');
+            return;
+        }
+        $result = Idempotency::execute(
+            Flight::db(),
+            (int) $user['id'],
+            'trajet.create',
+            $submissionKey,
+            Idempotency::fingerprint(['values' => $values, 'data' => $data]),
+            fn (): int => (new Trajet(Flight::db()))->create(
+                $values['ville_depart'],
+                $values['ville_arrivee'],
+                $data['distance_km'],
+                $data['duree_estimee_minutes'],
+                $data['tarif'],
+                $data['actif']
+            )
         );
+        if ($result['status'] === 'conflict') {
+            Flight::halt(409, 'Cette demande a déjà été reçue avec des données différentes. Vérifiez la liste des trajets avant d’en créer un autre.');
+            return;
+        }
+        $trajetId = $result['resource_id'];
+        if ($trajetId === null) {
+            throw new \RuntimeException('La création du trajet n’a pas retourné son identifiant.');
+        }
+        if ($result['status'] === 'duplicate') {
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Cette demande avait déjà été reçue; aucun trajet supplémentaire n’a été créé.'];
+            Flight::redirect('/trajets/' . $trajetId . '/modifier');
+            return;
+        }
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le trajet a été créé.'];
         Flight::redirect('/trajets/' . $trajetId . '/modifier');
     }
@@ -293,7 +325,7 @@ class TrajetController
     }
 
     /** @param array<string, string> $values @param array<string, string> $errors */
-    private static function renderForm(array $values, array $errors, ?int $trajetId): void
+    private static function renderForm(array $values, array $errors, ?int $trajetId, ?string $submissionKey = null): void
     {
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
@@ -302,6 +334,7 @@ class TrajetController
             'errors' => $errors,
             'trajetId' => $trajetId,
             'csrfToken' => Auth::csrfToken(),
+            'submissionKey' => $submissionKey,
             'flash' => $flash,
         ], 'body_content');
         Flight::render('layout', ['title' => ($trajetId === null ? 'Nouveau trajet' : 'Modifier le trajet') . ' - Taxi-Brousse Manager']);

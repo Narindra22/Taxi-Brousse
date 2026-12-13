@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Idempotency;
 use App\Core\ListFilters;
 use App\Core\Navigation;
 use App\Models\Voyageur;
@@ -48,6 +49,7 @@ class VoyageurController
             'errors' => [],
             'old' => [],
             'csrfToken' => Auth::csrfToken(),
+            'submissionKey' => Idempotency::newKey(),
             'flash' => $flash,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Voyageurs - Taxi-Brousse Manager']);
@@ -95,6 +97,12 @@ class VoyageurController
             return;
         }
 
+        $submissionKey = trim((string) (Flight::request()->data->submission_key ?? ''));
+        if (!Idempotency::isValidKey($submissionKey)) {
+            Flight::halt(400, 'Identifiant de soumission invalide. Rechargez le formulaire.');
+            return;
+        }
+
         [$values, $errors] = self::validatedInput();
         if ($errors !== []) {
             $list = (new Voyageur(Flight::db()))->paginate(1, self::PER_PAGE);
@@ -109,15 +117,40 @@ class VoyageurController
                 'errors' => $errors,
                 'old' => $values,
                 'csrfToken' => Auth::csrfToken(),
+                'submissionKey' => $submissionKey,
                 'flash' => null,
             ], 'body_content');
             Flight::render('layout', ['title' => 'Voyageurs - Taxi-Brousse Manager']);
             return;
         }
 
-        (new Voyageur(Flight::db()))->create(
-            $values['nom'], $values['prenom'], $values['telephone'], $values['email'] ?: null
+        $user = Auth::user();
+        if ($user === null) {
+            Flight::redirect('/connexion');
+            return;
+        }
+        $result = Idempotency::execute(
+            Flight::db(),
+            (int) $user['id'],
+            'voyageur.create',
+            $submissionKey,
+            Idempotency::fingerprint($values),
+            fn (): int => (new Voyageur(Flight::db()))->create(
+                $values['nom'],
+                $values['prenom'],
+                $values['telephone'],
+                $values['email'] ?: null
+            )
         );
+        if ($result['status'] === 'conflict') {
+            Flight::halt(409, 'Cette demande a déjà été reçue avec des données différentes. Vérifiez la liste des voyageurs avant d’en ajouter un autre.');
+            return;
+        }
+        if ($result['status'] === 'duplicate') {
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Cette demande avait déjà été reçue; aucun voyageur supplémentaire n’a été créé.'];
+            Flight::redirect(Navigation::listUrl('voyageurs', '/voyageurs'));
+            return;
+        }
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le voyageur a été ajouté.'];
         Flight::redirect(Navigation::listUrl('voyageurs', '/voyageurs'));
     }

@@ -1,6 +1,7 @@
 <h1><?= $vehiculeId === null ? 'Ajouter un véhicule' : 'Modifier un véhicule' ?></h1>
 <form action="<?= $vehiculeId === null ? '/vehicules/nouveau' : '/vehicules/' . $vehiculeId . '/modifier' ?>" method="post" data-loading>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+    <?php if ($vehiculeId === null && $submissionKey !== null): ?><input type="hidden" name="submission_key" value="<?= htmlspecialchars($submissionKey, ENT_QUOTES, 'UTF-8') ?>"><?php endif; ?>
 
     <label for="immatriculation">Immatriculation</label>
     <input id="immatriculation" name="immatriculation" required maxlength="20" value="<?= htmlspecialchars($values['immatriculation'], ENT_QUOTES, 'UTF-8') ?>">

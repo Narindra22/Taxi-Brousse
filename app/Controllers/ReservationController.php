@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Idempotency;
 use App\Core\ListFilters;
 use App\Core\Navigation;
 use App\Models\Reservation;
@@ -138,7 +139,7 @@ class ReservationController
             return;
         }
 
-        self::renderForm(self::emptyValues(), []);
+        self::renderForm(self::emptyValues(), [], Idempotency::newKey());
     }
 
     public static function store(): void
@@ -151,16 +152,48 @@ class ReservationController
             return;
         }
 
-        $model = new Reservation(Flight::db());
-        [$values, $errors, $voyageurId, $departId, $nombrePlaces, $depart] = self::validatedInput($model);
-        if ($errors !== []) {
-            self::renderForm($values, $errors);
+        $submissionKey = trim((string) (Flight::request()->data->submission_key ?? ''));
+        if (!Idempotency::isValidKey($submissionKey)) {
+            Flight::halt(400, 'Identifiant de soumission invalide. Rechargez le formulaire.');
             return;
         }
 
+        $model = new Reservation(Flight::db());
         $user = Auth::user();
         if ($user === null) {
             Flight::redirect('/connexion');
+            return;
+        }
+
+        $request = Flight::request()->data;
+        $retryVoyageurId = filter_var(trim((string) ($request->voyageur_id ?? '')), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $retryDepartId = filter_var(trim((string) ($request->depart_id ?? '')), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $retrySeats = filter_var(trim((string) ($request->nombre_places ?? '')), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($retryVoyageurId !== false && $retryDepartId !== false && $retrySeats !== false) {
+            $replay = $model->replaySubmission(
+                $retryVoyageurId,
+                $retryDepartId,
+                (int) $user['id'],
+                $retrySeats,
+                $submissionKey
+            );
+            if ($replay !== null && $replay['status'] === 'idempotency_conflict') {
+                Flight::halt(409, 'Cette demande a déjà été reçue avec des données différentes. Vérifiez la liste des réservations avant d’en créer une autre.');
+                return;
+            }
+            if ($replay !== null && $replay['reservation_id'] !== null) {
+                $_SESSION['flash'] = [
+                    'type' => 'success',
+                    'message' => 'Cette demande avait déjà été enregistrée; aucune réservation supplémentaire n’a été créée.',
+                ];
+                Flight::redirect('/reservations/' . $replay['reservation_id']);
+                return;
+            }
+        }
+
+        [$values, $errors, $voyageurId, $departId, $nombrePlaces, $depart] = self::validatedInput($model);
+        if ($errors !== []) {
+            self::renderForm($values, $errors, $submissionKey);
             return;
         }
 
@@ -171,15 +204,28 @@ class ReservationController
             $departId,
             $user['id'],
             $nombrePlaces,
-            $montantTotal
+            $montantTotal,
+            $submissionKey
         );
+        if ($result['status'] === 'idempotency_conflict') {
+            Flight::halt(409, 'Cette demande a déjà été reçue avec des données différentes. Vérifiez la liste des réservations avant d’en créer une autre.');
+            return;
+        }
+        if ($result['status'] === 'duplicate' && $result['reservation_id'] !== null) {
+            $_SESSION['flash'] = [
+                'type' => 'success',
+                'message' => 'Cette demande avait déjà été enregistrée; aucune réservation supplémentaire n’a été créée.',
+            ];
+            Flight::redirect('/reservations/' . $result['reservation_id']);
+            return;
+        }
         if ($result['status'] !== 'created') {
             if ($result['status'] === 'not_enough_seats') {
                 $errors['nombre_places'] = 'Il ne reste que ' . $result['available_seats'] . ' place(s) pour ce départ.';
             } else {
                 $errors['depart_id'] = 'Ce départ n’est plus réservable.';
             }
-            self::renderForm($values, $errors);
+            self::renderForm($values, $errors, $submissionKey);
             return;
         }
 
@@ -260,7 +306,7 @@ class ReservationController
     /** @param array{voyageur_id:string,depart_id:string,nombre_places:string} $values
      *  @param array<string,string> $errors
      */
-    private static function renderForm(array $values, array $errors): void
+    private static function renderForm(array $values, array $errors, string $submissionKey): void
     {
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
@@ -272,6 +318,7 @@ class ReservationController
             'voyageurs' => (new Voyageur(Flight::db()))->all(),
             'departs' => $model->departsDisponibles(),
             'csrfToken' => Auth::csrfToken(),
+            'submissionKey' => $submissionKey,
             'flash' => $flash,
         ], 'body_content');
         Flight::render('layout', ['title' => 'Nouvelle réservation - Taxi-Brousse Manager']);

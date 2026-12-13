@@ -5,11 +5,12 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 ?>
 <h1><?= $isEdit ? 'Modifier un trajet' : 'Créer un trajet' ?></h1>
 <?php if ($flash !== null): ?>
-    <p class="success" role="status">✓ <?= $escape($flash['message']) ?></p>
+    <p class="<?= ($flash['type'] ?? '') === 'error' ? 'error' : 'success' ?>" role="<?= ($flash['type'] ?? '') === 'error' ? 'alert' : 'status' ?>"><?= $escape($flash['message']) ?></p>
 <?php endif; ?>
 
 <form action="<?= $escape($formAction) ?>" method="post" data-loading>
     <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+    <?php if (!$isEdit && $submissionKey !== null): ?><input type="hidden" name="submission_key" value="<?= $escape($submissionKey) ?>"><?php endif; ?>
 
     <label for="ville_depart">Ville de départ</label>
     <input id="ville_depart" name="ville_depart" required maxlength="100" value="<?= $escape($values['ville_depart']) ?>" <?= isset($errors['ville_depart']) ? 'aria-describedby="ville_depart_error"' : '' ?>>

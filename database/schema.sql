@@ -171,6 +171,20 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_user_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS idempotency_requests (
+    key_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    payload_hash TEXT NOT NULL,
+    resource_id INTEGER NOT NULL CHECK (resource_id > 0),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_idempotency_requests_created
+    ON idempotency_requests(created_at);
+
 CREATE TABLE IF NOT EXISTS user_preferences (
     user_id INTEGER PRIMARY KEY,
     language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'mg')),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Idempotency;
 use App\Core\Navigation;
 use App\Core\Text;
 use App\Models\Vehicule;
@@ -42,7 +43,7 @@ class VehiculeController
             return;
         }
 
-        self::renderForm(self::emptyValues(), [], null);
+        self::renderForm(self::emptyValues(), [], null, Idempotency::newKey());
     }
 
     public static function store(): void
@@ -51,33 +52,57 @@ class VehiculeController
             return;
         }
 
+        $submissionKey = trim((string) (Flight::request()->data->submission_key ?? ''));
+        if (!Idempotency::isValidKey($submissionKey)) {
+            Flight::halt(400, 'Identifiant de soumission invalide. Rechargez le formulaire.');
+            return;
+        }
+
         [$values, $errors, $data] = self::validatedInput();
         $model = new Vehicule(Flight::db());
-        if ($errors === [] && $model->registrationExists($values['immatriculation'])) {
-            $errors['immatriculation'] = 'Cette immatriculation est déjà utilisée.';
-        }
         if ($errors !== []) {
-            self::renderForm($values, $errors, null);
+            self::renderForm($values, $errors, null, $submissionKey);
             return;
         }
 
         try {
-            $model->create(
-                $values['immatriculation'],
-                $data['marque'],
-                $data['modele'],
-                $data['capacite'],
-                $values['statut']
+            $user = Auth::user();
+            if ($user === null) {
+                Flight::redirect('/connexion');
+                return;
+            }
+            $result = Idempotency::execute(
+                Flight::db(),
+                (int) $user['id'],
+                'vehicule.create',
+                $submissionKey,
+                Idempotency::fingerprint(['values' => $values, 'data' => $data]),
+                fn (): int => $model->create(
+                    $values['immatriculation'],
+                    $data['marque'],
+                    $data['modele'],
+                    $data['capacite'],
+                    $values['statut']
+                )
             );
         } catch (PDOException $exception) {
             if (!str_contains($exception->getMessage(), 'UNIQUE constraint failed: vehicules.immatriculation')) {
                 throw $exception;
             }
             $errors['immatriculation'] = 'Cette immatriculation est déjà utilisée.';
-            self::renderForm($values, $errors, null);
+            self::renderForm($values, $errors, null, $submissionKey);
             return;
         }
 
+        if ($result['status'] === 'conflict') {
+            Flight::halt(409, 'Cette demande a déjà été reçue avec des données différentes. Vérifiez la liste des véhicules avant d’en ajouter un autre.');
+            return;
+        }
+        if ($result['status'] === 'duplicate') {
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Cette demande avait déjà été reçue; aucun véhicule supplémentaire n’a été créé.'];
+            Flight::redirect(Navigation::listUrl('vehicules', '/vehicules'));
+            return;
+        }
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été ajouté.'];
         Flight::redirect(Navigation::listUrl('vehicules', '/vehicules'));
     }
@@ -257,13 +282,14 @@ class VehiculeController
     }
 
     /** @param array<string, string> $values @param array<string, string> $errors */
-    private static function renderForm(array $values, array $errors, ?int $vehiculeId): void
+    private static function renderForm(array $values, array $errors, ?int $vehiculeId, ?string $submissionKey = null): void
     {
         Flight::render('vehicule_form', [
             'values' => $values,
             'errors' => $errors,
             'vehiculeId' => $vehiculeId,
             'csrfToken' => Auth::csrfToken(),
+            'submissionKey' => $submissionKey,
         ], 'body_content');
         Flight::render('layout', [
             'title' => ($vehiculeId === null ? 'Nouveau véhicule' : 'Modifier le véhicule') . ' - Taxi-Brousse Manager',

@@ -9,6 +9,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 
 <form action="/reservations/nouvelle" method="post" data-loading>
     <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+    <input type="hidden" name="submission_key" value="<?= $escape($submissionKey) ?>">
 
     <label for="voyageur_id">Voyageur</label>
     <select id="voyageur_id" name="voyageur_id" required <?= isset($errors['voyageur_id']) ? 'aria-describedby="voyageur_id_error"' : '' ?>>
@@ -35,6 +36,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
     <label for="nombre_places">Nombre de places</label>
     <input id="nombre_places" name="nombre_places" type="number" min="1" step="1" required value="<?= $escape($values['nombre_places']) ?>" <?= isset($errors['nombre_places']) ? 'aria-describedby="nombre_places_error"' : '' ?>>
     <?php if (isset($errors['nombre_places'])): ?><p id="nombre_places_error" class="error" role="alert"><?= $escape($errors['nombre_places']) ?></p><?php endif; ?>
+    <?php if (isset($errors['submission'])): ?><p class="error" role="alert"><?= $escape($errors['submission']) ?></p><?php endif; ?>
 
     <button type="submit">Enregistrer la réservation</button>
 </form>

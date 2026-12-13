@@ -213,6 +213,41 @@ button:disabled {
     border-radius: var(--radius);
 }
 
+.network-status {
+    margin: .75rem 0 1rem;
+    padding: .5rem .75rem;
+    color: var(--text-muted);
+    background: var(--surface-muted);
+    border-radius: var(--radius);
+    font-size: .9rem;
+}
+
+.network-status.is-offline {
+    color: var(--error);
+    background: #fff0ef;
+    font-weight: 700;
+}
+
+.form-network-error {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: .5rem;
+    padding: .75rem;
+    border: 1px solid var(--error);
+    border-radius: var(--radius);
+    background: #fff0ef;
+}
+
+.form-network-error p {
+    margin: 0;
+    color: var(--error);
+}
+
+.form-network-error button {
+    justify-self: start;
+    margin: 0;
+}
+
 .table-wrap {
     width: 100%;
     max-width: 100%;

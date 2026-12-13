@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($title ?? 'Taxi-Brousse Manager', ENT_QUOTES, 'UTF-8') ?></title>
-    <link rel="stylesheet" href="/assets/css/style.css?v=4">
+    <link rel="stylesheet" href="/assets/css/style.css?v=5">
 </head>
 <body>
     <main class="container">
@@ -36,6 +36,7 @@
                 <a href="/connexion"><?= htmlspecialchars(\App\Core\Locale::text('login'), ENT_QUOTES, 'UTF-8') ?></a>
             <?php endif; ?>
         </nav>
+        <p id="connection-status" class="network-status" role="status" aria-live="polite">Vérification de la connexion…</p>
         <?php
         $currentPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
         $breadcrumb = [];
@@ -94,6 +95,6 @@
         <?php endif; ?>
         <?= $body_content ?? '' ?>
     </main>
-    <script src="/assets/js/app.js?v=6"></script>
+    <script src="/assets/js/app.js?v=14"></script>
 </body>
 </html>

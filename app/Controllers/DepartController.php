@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Idempotency;
 use App\Core\ListFilters;
 use App\Core\Navigation;
 use App\Models\Depart;
@@ -55,7 +56,7 @@ class DepartController
             return;
         }
 
-        self::renderForm(self::emptyValues(), [], null);
+        self::renderForm(self::emptyValues(), [], null, null, null, Idempotency::newKey());
     }
 
     public static function store(): void
@@ -64,19 +65,50 @@ class DepartController
             return;
         }
 
-        $model = new Depart(Flight::db());
-        [$values, $errors, $data] = self::validatedInput($model);
-        if ($errors !== []) {
-            self::renderForm($values, $errors, null);
+        $submissionKey = trim((string) (Flight::request()->data->submission_key ?? ''));
+        if (!Idempotency::isValidKey($submissionKey)) {
+            Flight::halt(400, 'Identifiant de soumission invalide. Rechargez le formulaire.');
             return;
         }
 
-        $departId = $model->create(
-            $data['trajet_id'],
-            $data['vehicule_id'],
-            $data['date_heure_depart'],
-            $data['statut']
+        $model = new Depart(Flight::db());
+        [$values, $errors, $data] = self::validatedInput($model);
+        if ($errors !== []) {
+            self::renderForm($values, $errors, null, null, null, $submissionKey);
+            return;
+        }
+
+        $user = Auth::user();
+        if ($user === null) {
+            Flight::redirect('/connexion');
+            return;
+        }
+        $result = Idempotency::execute(
+            Flight::db(),
+            (int) $user['id'],
+            'depart.create',
+            $submissionKey,
+            Idempotency::fingerprint($data),
+            fn (): int => $model->create(
+                $data['trajet_id'],
+                $data['vehicule_id'],
+                $data['date_heure_depart'],
+                $data['statut']
+            )
         );
+        if ($result['status'] === 'conflict') {
+            Flight::halt(409, 'Cette demande a déjà été reçue avec des données différentes. Vérifiez la liste des départs avant d’en créer un autre.');
+            return;
+        }
+        $departId = $result['resource_id'];
+        if ($departId === null) {
+            throw new \RuntimeException('La création du départ n’a pas retourné son identifiant.');
+        }
+        if ($result['status'] === 'duplicate') {
+            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Cette demande avait déjà été reçue; aucun départ supplémentaire n’a été créé.'];
+            Flight::redirect('/departs/' . $departId . '/modifier');
+            return;
+        }
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été créé.'];
         Flight::redirect('/departs/' . $departId . '/modifier');
     }
@@ -264,7 +296,8 @@ class DepartController
         array $errors,
         ?int $departId,
         ?int $currentTrajetId = null,
-        ?int $currentVehiculeId = null
+        ?int $currentVehiculeId = null,
+        ?string $submissionKey = null
     ): void {
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
@@ -277,6 +310,7 @@ class DepartController
             'vehicules' => $model->vehiculesForForm($currentVehiculeId),
             'statuses' => self::STATUSES,
             'csrfToken' => Auth::csrfToken(),
+            'submissionKey' => $submissionKey,
             'flash' => $flash,
         ], 'body_content');
         Flight::render('layout', [

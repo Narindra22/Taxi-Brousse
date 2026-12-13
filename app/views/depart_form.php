@@ -10,6 +10,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 
 <form action="<?= $escape($formAction) ?>" method="post" data-loading>
     <input type="hidden" name="csrf_token" value="<?= $escape($csrfToken) ?>">
+    <?php if (!$isEdit && $submissionKey !== null): ?><input type="hidden" name="submission_key" value="<?= $escape($submissionKey) ?>"><?php endif; ?>
 
     <label for="trajet_id">Trajet</label>
     <select id="trajet_id" name="trajet_id" required <?= isset($errors['trajet_id']) ? 'aria-describedby="trajet_id_error"' : '' ?>>

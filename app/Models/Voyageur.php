@@ -92,7 +92,7 @@ class Voyageur
         return $statement->fetch();
     }
 
-    public function create(string $nom, string $prenom, string $telephone, ?string $email): void
+    public function create(string $nom, string $prenom, string $telephone, ?string $email): int
     {
         $statement = $this->db->prepare(
             'INSERT INTO voyageurs (nom, prenom, telephone, email)
@@ -104,6 +104,8 @@ class Voyageur
             'telephone' => $telephone,
             'email' => $email,
         ]);
+
+        return (int) $this->db->lastInsertId();
     }
 
     public function update(int $id, string $nom, string $prenom, string $telephone, ?string $email): bool

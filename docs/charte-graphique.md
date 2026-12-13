@@ -43,6 +43,8 @@ Mesures WCAG 2.1 calculées avec la luminance relative sRGB (script local), sur 
 | Texte `#1B1C1A` / fond page `#FBF9F6` | 16,28:1 | Conforme AA |
 | Lien `#00696C` / blanc | 6,49:1 | Conforme AA |
 | Erreur `#A32121` / blanc | 7,51:1 | Conforme AA |
+| Message réseau en erreur `#A32121` / fond `#FFF0EF` | 6,78:1 | Conforme AA |
+| État réseau `#42474E` / fond `#F5F3F0` | 8,45:1 | Conforme AA |
 | Bordure `#72777F` / blanc | 4,51:1 | Lisible comme repère de contrôle |
 | Bouton blanc / survol `#004F51` | 9,39:1 | Conforme AA |
 | Succès `#14532D` / `#DCFCE7` | 8,30:1 | Conforme AA |
