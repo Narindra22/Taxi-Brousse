@@ -16,6 +16,41 @@
     </dl>
 </section>
 
+<section aria-labelledby="status-history-title">
+    <h2 id="status-history-title">Historique des statuts</h2>
+    <?php if ($statusHistory === []): ?>
+        <p>Aucun changement de statut n’a encore été enregistré.</p>
+    <?php else: ?>
+        <div class="table-wrap" role="region" aria-label="Historique des statuts de la réservation" tabindex="0">
+            <table>
+                <thead>
+                    <tr><th>Date</th><th>Ancien statut</th><th>Nouveau statut</th><th>Compte</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($statusHistory as $change): ?>
+                        <?php $oldLabel = $statusLabels[$change['old_status']] ?? $change['old_status']; ?>
+                        <?php $newLabel = $statusLabels[$change['new_status']] ?? $change['new_status']; ?>
+                        <?php $actorName = $change['actor_user_id'] === null
+                            ? 'Compte supprimé'
+                            : $change['actor_prenom'] . ' ' . $change['actor_nom']; ?>
+                        <tr>
+                            <td><?= htmlspecialchars($change['created_at'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars($oldLabel, ENT_QUOTES, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars($newLabel, ENT_QUOTES, 'UTF-8') ?></td>
+                            <td>
+                                <?= htmlspecialchars($actorName, ENT_QUOTES, 'UTF-8') ?>
+                                <?php if ($change['actor_email'] !== null): ?>
+                                    <br><small><?= htmlspecialchars($change['actor_email'], ENT_QUOTES, 'UTF-8') ?></small>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
 <section aria-labelledby="voyageur-title">
     <h2 id="voyageur-title">Voyageur</h2>
     <dl class="details-list">

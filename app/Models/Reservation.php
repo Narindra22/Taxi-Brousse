@@ -87,6 +87,22 @@ class Reservation
     }
 
     /** @return list<array<string, mixed>> */
+    public function statusHistory(int $reservationId): array
+    {
+        $statement = $this->db->prepare(
+            'SELECT h.old_status, h.new_status, h.created_at, h.actor_user_id,
+                    u.nom AS actor_nom, u.prenom AS actor_prenom, u.email AS actor_email
+             FROM reservation_status_history h
+             LEFT JOIN utilisateurs u ON u.id = h.actor_user_id
+             WHERE h.reservation_id = :reservation_id
+             ORDER BY h.created_at ASC, h.id ASC'
+        );
+        $statement->execute(['reservation_id' => $reservationId]);
+
+        return $statement->fetchAll();
+    }
+
+    /** @return list<array<string, mixed>> */
     public function departsDisponibles(): array
     {
         $statement = $this->db->query(
@@ -209,7 +225,7 @@ class Reservation
     }
 
     /** Change a reservation status only when the requested transition is allowed. */
-    public function transitionStatus(int $reservationId, string $newStatus): bool
+    public function transitionStatus(int $reservationId, string $newStatus, int $actorUserId): bool
     {
         if (!array_key_exists($newStatus, self::ALLOWED_TRANSITIONS)) {
             return false;
@@ -222,14 +238,15 @@ class Reservation
             $statement->execute(['id' => $reservationId]);
             $currentStatus = $statement->fetchColumn();
 
-            if ($currentStatus === false || !in_array($newStatus, self::ALLOWED_TRANSITIONS[$currentStatus] ?? [], true)) {
+            if (
+                $currentStatus === false
+                || !$this->applyStatusTransition($reservationId, $currentStatus, $newStatus, $actorUserId)
+            ) {
                 $this->db->exec('ROLLBACK');
                 $transactionOpen = false;
                 return false;
             }
 
-            $update = $this->db->prepare('UPDATE reservations SET statut = :statut WHERE id = :id');
-            $update->execute(['statut' => $newStatus, 'id' => $reservationId]);
             $this->db->exec('COMMIT');
             $transactionOpen = false;
             return true;
@@ -282,10 +299,11 @@ class Reservation
                 return 'already_cancelled';
             }
 
-            $update = $this->db->prepare(
-                "UPDATE reservations SET statut = 'ANNULEE' WHERE id = :id"
-            );
-            $update->execute(['id' => $reservationId]);
+            if (!$this->applyStatusTransition($reservationId, $reservation['statut'], 'ANNULEE', $userId)) {
+                $this->db->exec('ROLLBACK');
+                $transactionOpen = false;
+                return 'already_cancelled';
+            }
             $this->db->exec('COMMIT');
             $transactionOpen = false;
 
@@ -294,9 +312,45 @@ class Reservation
             if ($transactionOpen) {
                 $this->db->exec('ROLLBACK');
             }
-
             throw $exception;
         }
+    }
+
+    private function applyStatusTransition(
+        int $reservationId,
+        string $oldStatus,
+        string $newStatus,
+        int $actorUserId
+    ): bool {
+        if (!in_array($newStatus, self::ALLOWED_TRANSITIONS[$oldStatus] ?? [], true)) {
+            return false;
+        }
+
+        $update = $this->db->prepare(
+            'UPDATE reservations SET statut = :new_status WHERE id = :id AND statut = :old_status'
+        );
+        $update->execute([
+            'new_status' => $newStatus,
+            'id' => $reservationId,
+            'old_status' => $oldStatus,
+        ]);
+        if ($update->rowCount() !== 1) {
+            return false;
+        }
+
+        $history = $this->db->prepare(
+            'INSERT INTO reservation_status_history
+                (reservation_id, old_status, new_status, actor_user_id)
+             VALUES (:reservation_id, :old_status, :new_status, :actor_user_id)'
+        );
+        $history->execute([
+            'reservation_id' => $reservationId,
+            'old_status' => $oldStatus,
+            'new_status' => $newStatus,
+            'actor_user_id' => $actorUserId,
+        ]);
+
+        return true;
     }
 
     /** @return array{capacite:int}|false */

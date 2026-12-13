@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use App\Models\Reservation;
+use App\Models\SecurityToken;
+
+$db = new PDO('sqlite::memory:', null, null, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+]);
+$db->exec('PRAGMA foreign_keys = ON');
+$db->exec((string) file_get_contents(__DIR__ . '/../database/schema.sql'));
+$db->exec((string) file_get_contents(__DIR__ . '/../database/seed.sql'));
+
+$checks = 0;
+$check = static function (bool $condition, string $message) use (&$checks): void {
+    if (!$condition) {
+        throw new RuntimeException('ÉCHEC : ' . $message);
+    }
+
+    $checks++;
+    fwrite(STDOUT, "OK : {$message}\n");
+};
+
+$createAccount = static function (string $role, string $email) use ($db): int {
+    $roleQuery = $db->prepare('SELECT id FROM roles WHERE nom = :role');
+    $roleQuery->execute(['role' => $role]);
+    $roleId = $roleQuery->fetchColumn();
+    if ($roleId === false) {
+        throw new RuntimeException('Rôle manquant : ' . $role);
+    }
+
+    $insert = $db->prepare(
+        'INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe_hash, role_id, email_verified_at)
+         VALUES (:nom, :prenom, :email, :password_hash, :role_id, datetime(\'now\'))'
+    );
+    $insert->execute([
+        'nom' => 'Test',
+        'prenom' => $role,
+        'email' => $email,
+        'password_hash' => password_hash(bin2hex(random_bytes(12)), PASSWORD_DEFAULT),
+        'role_id' => $roleId,
+    ]);
+
+    return (int) $db->lastInsertId();
+};
+
+$demoUserId = (int) $db->query(
+    "SELECT id FROM utilisateurs WHERE email = 'demo.utilisateur@example.test'"
+)->fetchColumn();
+$voyageurId = (int) $db->query(
+    "SELECT id FROM voyageurs WHERE email = 'marie.demo@example.test'"
+)->fetchColumn();
+$departId = (int) $db->query(
+    "SELECT id FROM departs WHERE date_heure_depart = '2027-01-15T07:00:00'"
+)->fetchColumn();
+$managerId = $createAccount('GESTIONNAIRE', 'manager-test@example.test');
+
+$reservations = new Reservation($db);
+$created = $reservations->createIfSeatsAvailable($voyageurId, $departId, $demoUserId, 2, 30000);
+$reservationId = $created['reservation_id'];
+$check($created['status'] === 'created' && $reservationId !== null, 'création de réservation de test');
+
+$check(
+    $reservations->transitionStatus($reservationId, 'CONFIRMEE', $managerId),
+    'transition EN_ATTENTE vers CONFIRMEE acceptée'
+);
+$check(
+    !$reservations->transitionStatus($reservationId, 'EN_ATTENTE', $managerId),
+    'transition de retour vers EN_ATTENTE refusée'
+);
+$check(
+    $reservations->cancel($reservationId, $managerId, false) === 'forbidden',
+    'annulation par un compte non propriétaire refusée'
+);
+
+$history = $reservations->statusHistory($reservationId);
+$check(
+    count($history) === 1
+        && $history[0]['old_status'] === 'EN_ATTENTE'
+        && $history[0]['new_status'] === 'CONFIRMEE'
+        && (int) $history[0]['actor_user_id'] === $managerId
+        && $history[0]['actor_email'] === 'manager-test@example.test',
+    'historique de confirmation avec acteur enregistré'
+);
+
+$check(
+    $reservations->cancel($reservationId, $demoUserId, false) === 'cancelled',
+    'annulation par le propriétaire acceptée'
+);
+$history = $reservations->statusHistory($reservationId);
+$check(
+    count($history) === 2
+        && $history[0]['new_status'] === 'CONFIRMEE'
+        && $history[1]['old_status'] === 'CONFIRMEE'
+        && $history[1]['new_status'] === 'ANNULEE'
+        && (int) $history[1]['actor_user_id'] === $demoUserId,
+    'historique ordonné chronologiquement et annulation enregistrée'
+);
+$check(
+    !$reservations->transitionStatus($reservationId, 'CONFIRMEE', $managerId)
+        && count($reservations->statusHistory($reservationId)) === 2,
+    'transition après annulation refusée sans nouvel événement'
+);
+
+$atomic = $reservations->createIfSeatsAvailable($voyageurId, $departId, $demoUserId, 1, 15000);
+$atomicId = $atomic['reservation_id'];
+$db->exec(
+    "CREATE TRIGGER fail_status_history BEFORE INSERT ON reservation_status_history
+     BEGIN SELECT RAISE(ABORT, 'test transaction rollback'); END"
+);
+$historyInsertFailed = false;
+try {
+    $reservations->transitionStatus($atomicId, 'CONFIRMEE', $managerId);
+} catch (PDOException) {
+    $historyInsertFailed = true;
+}
+$db->exec('DROP TRIGGER fail_status_history');
+$check(
+    $historyInsertFailed
+        && $reservations->findWithDetails($atomicId)['statut'] === 'EN_ATTENTE'
+        && $reservations->statusHistory($atomicId) === [],
+    'échec d’écriture de l’historique annule aussi le changement de statut'
+);
+
+$tokens = new SecurityToken($db);
+$expiredToken = $tokens->issue($demoUserId, 'PASSWORD_RESET');
+$db->prepare(
+    'UPDATE account_security_tokens SET expires_at = datetime(\'now\', \'-1 minute\')
+     WHERE token_hash = :hash'
+)->execute(['hash' => hash('sha256', $expiredToken)]);
+$check(
+    $tokens->consume($expiredToken, 'PASSWORD_RESET') === false,
+    'jeton de réinitialisation expiré refusé'
+);
+
+$singleUseToken = $tokens->issue($demoUserId, 'PASSWORD_RESET');
+$check(
+    $tokens->consume($singleUseToken, 'PASSWORD_RESET') !== false
+        && $tokens->consume($singleUseToken, 'PASSWORD_RESET') === false,
+    'jeton de réinitialisation refusé après son premier usage'
+);
+
+$limitSubject = 'limit-' . bin2hex(random_bytes(8)) . '@example.test';
+$check(
+    !$tokens->requestLimitReached('PASSWORD_RESET', $limitSubject)
+        && !$tokens->requestLimitReached('PASSWORD_RESET', $limitSubject)
+        && !$tokens->requestLimitReached('PASSWORD_RESET', $limitSubject)
+        && $tokens->requestLimitReached('PASSWORD_RESET', $limitSubject),
+    'limite de trois demandes par heure appliquée'
+);
+
+fwrite(STDOUT, "{$checks} vérifications réussies.\n");

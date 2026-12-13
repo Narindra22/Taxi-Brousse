@@ -50,9 +50,10 @@ class ReservationController
         }
 
         $reservationId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $model = new Reservation(Flight::db());
         $reservation = $reservationId === false
             ? false
-            : (new Reservation(Flight::db()))->findWithDetails($reservationId);
+            : $model->findWithDetails($reservationId);
         if ($reservation === false) {
             Flight::response()->status(404);
             Flight::render('not_found', [], 'body_content');
@@ -64,6 +65,7 @@ class ReservationController
         unset($_SESSION['flash']);
         Flight::render('reservation_show', [
             'reservation' => $reservation,
+            'statusHistory' => $model->statusHistory($reservationId),
             'flash' => $flash,
             'csrfToken' => Auth::csrfToken(),
         ], 'body_content');
@@ -82,8 +84,10 @@ class ReservationController
 
         $reservationId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $newStatus = trim((string) (Flight::request()->data->statut ?? ''));
+        $user = Auth::user();
         $updated = $reservationId !== false
-            && (new Reservation(Flight::db()))->transitionStatus($reservationId, $newStatus);
+            && $user !== null
+            && (new Reservation(Flight::db()))->transitionStatus($reservationId, $newStatus, $user['id']);
 
         $_SESSION['flash'] = $updated
             ? ['type' => 'success', 'message' => 'Le statut de la réservation a été mis à jour.']

@@ -45,6 +45,7 @@ WHERE vo.email = 'marie.demo@example.test'
       WHERE r.voyageur_id = vo.id AND r.depart_id = d.id AND r.utilisateur_id = u.id
   );
 
+-- Cette réservation est une donnée initiale; aucune transition antérieure n'est inventée.
 COMMIT;
 
 -- Compte de démonstration : demo.utilisateur@example.test / TaxiDemo2026!

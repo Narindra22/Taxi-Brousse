@@ -116,6 +116,24 @@ CREATE INDEX IF NOT EXISTS idx_reservations_depart
 CREATE INDEX IF NOT EXISTS idx_reservations_utilisateur
     ON reservations(utilisateur_id);
 
+CREATE TABLE IF NOT EXISTS reservation_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reservation_id INTEGER NOT NULL,
+    old_status TEXT NOT NULL CHECK (old_status IN ('EN_ATTENTE', 'CONFIRMEE', 'ANNULEE')),
+    new_status TEXT NOT NULL CHECK (new_status IN ('EN_ATTENTE', 'CONFIRMEE', 'ANNULEE')),
+    actor_user_id INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    CHECK (old_status <> new_status),
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    FOREIGN KEY (actor_user_id) REFERENCES utilisateurs(id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_reservation_status_history_reservation
+    ON reservation_status_history(reservation_id, created_at, id);
+
 CREATE TABLE IF NOT EXISTS account_security_tokens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,

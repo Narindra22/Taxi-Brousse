@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/../vendor/autoload.php';
+
 $databasePath = getenv('TAXIBROUSSE_DB_PATH') ?: __DIR__ . '/../database/taxibrousse_manager.db';
 if (!is_file($databasePath)) {
     fwrite(STDERR, "Base SQLite introuvable : créez-la d'abord avec database/schema.sql.\n");
