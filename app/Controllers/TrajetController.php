@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\ListFilters;
+use App\Core\Navigation;
 use App\Core\Text;
 use App\Models\Trajet;
 use Flight;
@@ -17,6 +18,7 @@ class TrajetController
 
     public static function index(): void
     {
+        Navigation::rememberList('trajets');
         $query = Flight::request()->query;
         $filters = [
             'q' => ListFilters::text($query->q ?? ''),
@@ -160,7 +162,7 @@ class TrajetController
             'type' => 'success',
             'message' => $activeValue === '1' ? 'Le trajet a été réactivé.' : 'Le trajet a été désactivé.',
         ];
-        Flight::redirect('/trajets?actif=' . $activeValue);
+        Flight::redirect(Navigation::withQuery(Navigation::listUrl('trajets', '/trajets'), ['actif' => $activeValue]));
     }
 
     public static function deletePermanently(string $id): void
@@ -188,7 +190,7 @@ class TrajetController
             }
             $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce trajet est lié à des départs et ne peut pas être supprimé définitivement.'];
         }
-        Flight::redirect('/trajets?actif=0');
+        Flight::redirect(Navigation::withQuery(Navigation::listUrl('trajets', '/trajets'), ['actif' => '0']));
     }
 
     /** @return array{ville_depart:string,ville_arrivee:string,distance_km:string,duree_estimee_minutes:string,tarif:string,actif:string} */

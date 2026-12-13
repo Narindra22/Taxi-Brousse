@@ -2,7 +2,7 @@
 <p>Ajoutez un voyageur et retrouvez-le dans la liste enregistrée dans SQLite.</p>
 
 <?php if ($flash !== null): ?>
-    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
 <?php endif; ?>
 
 <section aria-labelledby="form-title">
@@ -41,7 +41,7 @@
         <button type="submit">Rechercher</button>
     </form>
     <?php if ($voyageurs === []): ?>
-        <p>Aucun voyageur ne correspond à cette recherche.</p>
+        <p role="status">Aucun voyageur ne correspond à cette recherche. <a href="/voyageurs">Effacer la recherche</a> ou ajoutez un voyageur avec le formulaire ci-dessus.</p>
     <?php else: ?>
         <div class="table-wrap">
             <table>

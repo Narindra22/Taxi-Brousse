@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\ListFilters;
+use App\Core\Navigation;
 use App\Models\Depart;
 use App\Models\Trajet;
 use DateTimeImmutable;
@@ -19,6 +20,7 @@ class DepartController
 
     public static function index(): void
     {
+        Navigation::rememberList('departs');
         $query = Flight::request()->query;
         $filters = [
             'q' => ListFilters::text($query->q ?? ''),
@@ -139,7 +141,7 @@ class DepartController
             return;
         }
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le départ a été annulé.'];
-        Flight::redirect('/departs');
+        Flight::redirect(Navigation::listUrl('departs', '/departs'));
     }
 
     public static function deletePermanently(string $id): void
@@ -167,7 +169,7 @@ class DepartController
             }
             $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce départ est lié à des réservations et ne peut pas être supprimé définitivement.'];
         }
-        Flight::redirect('/departs');
+        Flight::redirect(Navigation::listUrl('departs', '/departs'));
     }
 
     /** @return array{trajet_id:string,vehicule_id:string,date_heure_depart:string,statut:string} */

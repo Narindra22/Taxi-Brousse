@@ -2,7 +2,7 @@
 <p>Consultez les itinéraires et leurs tarifs.</p>
 
 <?php if ($flash !== null): ?>
-    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
 <?php endif; ?>
 
 <form action="/trajets" method="get" data-debounce-search>
@@ -34,7 +34,7 @@
 </form>
 
 <?php if ($trajets === []): ?>
-    <p>Aucun trajet ne correspond à ces critères.</p>
+    <p role="status">Aucun trajet ne correspond à ces critères. <a href="/trajets">Effacer les filtres</a><?php if ($canManage): ?> ou <a href="/trajets/nouveau">créer un trajet</a><?php endif; ?>.</p>
 <?php else: ?>
     <div class="table-wrap">
         <table>

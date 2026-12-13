@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($title ?? 'Taxi-Brousse Manager', ENT_QUOTES, 'UTF-8') ?></title>
-    <link rel="stylesheet" href="/assets/css/style.css?v=2">
+    <link rel="stylesheet" href="/assets/css/style.css?v=3">
 </head>
 <body>
     <main class="container">
@@ -32,6 +32,60 @@
                 <a href="/connexion">Connexion</a>
             <?php endif; ?>
         </nav>
+        <?php
+        $currentPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+        $breadcrumb = [];
+        $section = null;
+        $currentPage = null;
+        if (preg_match('~^/trajets(?:/(nouveau|[0-9]+(?:/modifier)?))?$~', $currentPath, $match)) {
+            $section = ['label' => 'Trajets', 'key' => 'trajets', 'fallback' => '/trajets'];
+            $currentPage = empty($match[1]) ? 'Liste des trajets' : ($match[1] === 'nouveau' ? 'Nouveau trajet' : (str_ends_with($match[1], '/modifier') ? 'Modifier un trajet' : 'Fiche du trajet'));
+        } elseif (preg_match('~^/departs(?:/(nouveau|[0-9]+(?:/modifier)?))?$~', $currentPath, $match)) {
+            $section = ['label' => 'Départs', 'key' => 'departs', 'fallback' => '/departs'];
+            $currentPage = empty($match[1]) ? 'Liste des départs' : ($match[1] === 'nouveau' ? 'Nouveau départ' : 'Modifier un départ');
+        } elseif (preg_match('~^/vehicules(?:/(nouveau|[0-9]+(?:/modifier)?))?$~', $currentPath, $match)) {
+            $section = ['label' => 'Véhicules', 'key' => 'vehicules', 'fallback' => '/vehicules'];
+            $currentPage = empty($match[1]) ? 'Liste des véhicules' : ($match[1] === 'nouveau' ? 'Nouveau véhicule' : 'Modifier un véhicule');
+        } elseif (preg_match('~^/voyageurs(?:/([0-9]+)(/modifier)?)?$~', $currentPath, $match)) {
+            $section = ['label' => 'Voyageurs', 'key' => 'voyageurs', 'fallback' => '/voyageurs'];
+            $currentPage = empty($match[1]) ? 'Liste des voyageurs' : (!empty($match[2]) ? 'Modifier un voyageur' : 'Fiche voyageur');
+        } elseif (preg_match('~^/reservations(?:/(nouvelle|[0-9]+))?$~', $currentPath, $match)) {
+            $section = ['label' => 'Réservations', 'key' => 'reservations', 'fallback' => '/reservations'];
+            $currentPage = empty($match[1]) ? 'Liste des réservations' : ($match[1] === 'nouvelle' ? 'Nouvelle réservation' : 'Fiche réservation');
+        } elseif ($currentPath === '/admin/utilisateurs') {
+            $section = ['label' => 'Comptes', 'key' => 'comptes', 'fallback' => '/admin/utilisateurs'];
+            $currentPage = 'Gestion des comptes';
+        } elseif ($currentPath === '/profil') {
+            $currentPage = 'Mon profil';
+        } elseif ($currentPath === '/tableau-de-bord') {
+            $currentPage = 'Tableau de bord';
+        }
+        if ($currentPage !== null) {
+            $breadcrumb[] = ['label' => 'Accueil', 'url' => '/'];
+            if ($section !== null && !str_starts_with($currentPage, 'Liste des')) {
+                $breadcrumb[] = [
+                    'label' => $section['label'],
+                    'url' => \App\Core\Navigation::listUrl($section['key'], $section['fallback']),
+                ];
+            }
+            $breadcrumb[] = ['label' => $currentPage, 'url' => null];
+        }
+        ?>
+        <?php if ($breadcrumb !== []): ?>
+            <nav class="breadcrumbs" aria-label="Fil d’Ariane">
+                <ol>
+                    <?php foreach ($breadcrumb as $index => $crumb): ?>
+                        <li>
+                            <?php if ($crumb['url'] !== null && $index !== array_key_last($breadcrumb)): ?>
+                                <a href="<?= htmlspecialchars($crumb['url'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($crumb['label'], ENT_QUOTES, 'UTF-8') ?></a>
+                            <?php else: ?>
+                                <span aria-current="page"><?= htmlspecialchars($crumb['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </nav>
+        <?php endif; ?>
         <?= $body_content ?? '' ?>
     </main>
     <script src="/assets/js/app.js?v=6"></script>

@@ -27,5 +27,5 @@
     <?php if (isset($errors['statut'])): ?><p id="statut_error" class="error" role="alert"><?= htmlspecialchars($errors['statut'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 
     <button type="submit">Enregistrer</button>
-    <a href="/vehicules">Annuler</a>
+    <a href="<?= htmlspecialchars(\App\Core\Navigation::listUrl('vehicules', '/vehicules'), ENT_QUOTES, 'UTF-8') ?>">Annuler</a>
 </form>

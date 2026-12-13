@@ -4,7 +4,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <h1>Créer une réservation</h1>
 
 <?php if ($flash !== null): ?>
-    <p class="<?= ($flash['type'] ?? '') === 'error' ? 'error' : 'success' ?>" role="status"><?= $escape($flash['message']) ?></p>
+    <p class="<?= ($flash['type'] ?? '') === 'error' ? 'error' : 'success' ?>" role="<?= ($flash['type'] ?? '') === 'error' ? 'alert' : 'status' ?>"><?= $escape($flash['message']) ?></p>
 <?php endif; ?>
 
 <form action="/reservations/nouvelle" method="post" data-loading>

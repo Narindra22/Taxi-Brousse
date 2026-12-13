@@ -43,7 +43,7 @@
 </form>
 
 <?php if ($reservations === []): ?>
-    <p>Aucune réservation ne correspond à ces critères.</p>
+    <p role="status">Aucune réservation ne correspond à ces critères. <a href="/reservations">Effacer les filtres</a> ou <a href="/reservations/nouvelle">créer une réservation</a>.</p>
 <?php else: ?>
     <div class="table-wrap">
         <table>

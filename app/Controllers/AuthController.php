@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Navigation;
 use App\Models\Utilisateur;
 use Flight;
 use PDOException;
@@ -183,6 +184,7 @@ class AuthController
 
     public static function users(): void
     {
+        Navigation::rememberList('comptes');
         if (!Auth::requireRoles(['ADMINISTRATEUR'])) {
             return;
         }
@@ -364,7 +366,7 @@ class AuthController
             $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce compte est lié à des réservations et ne peut pas être supprimé définitivement.'];
         }
 
-        Flight::redirect('/admin/utilisateurs');
+        Flight::redirect(Navigation::listUrl('comptes', '/admin/utilisateurs'));
     }
 
     /** @param list<string> $errors */

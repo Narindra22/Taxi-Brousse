@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\ListFilters;
+use App\Core\Navigation;
 use App\Models\Voyageur;
 use Flight;
 use PDOException;
@@ -17,6 +18,7 @@ class VoyageurController
 
     public static function index(): void
     {
+        Navigation::rememberList('voyageurs');
         if (!Auth::requireRoles(self::ROLES)) {
             return;
         }
@@ -116,7 +118,7 @@ class VoyageurController
             $values['nom'], $values['prenom'], $values['telephone'], $values['email'] ?: null
         );
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le voyageur a été ajouté.'];
-        Flight::redirect('/voyageurs');
+        Flight::redirect(Navigation::listUrl('voyageurs', '/voyageurs'));
     }
 
     public static function update(string $id): void
@@ -143,7 +145,7 @@ class VoyageurController
 
         $model->update($voyageurId, $values['nom'], $values['prenom'], $values['telephone'], $values['email'] ?: null);
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Les informations du voyageur ont été modifiées.'];
-        Flight::redirect('/voyageurs/' . $voyageurId);
+        Flight::redirect('/voyageurs/' . $voyageurId . '?updated=1');
     }
 
     public static function delete(string $id): void
@@ -184,7 +186,7 @@ class VoyageurController
         }
 
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le voyageur a été réactivé.'];
-        Flight::redirect('/voyageurs?inactifs=1');
+        Flight::redirect(Navigation::withQuery(Navigation::listUrl('voyageurs', '/voyageurs'), ['inactifs' => '1']));
     }
 
     public static function deletePermanently(string $id): void
@@ -217,7 +219,7 @@ class VoyageurController
             }
             $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce voyageur est lié à des réservations et ne peut pas être supprimé définitivement.'];
         }
-        Flight::redirect('/voyageurs?inactifs=1');
+        Flight::redirect(Navigation::withQuery(Navigation::listUrl('voyageurs', '/voyageurs'), ['inactifs' => '1']));
     }
 
     private static function validId(string $id): int

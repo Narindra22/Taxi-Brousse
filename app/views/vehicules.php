@@ -2,12 +2,12 @@
 <p>Consultez et mettez à jour les véhicules de la flotte.</p>
 
 <?php if ($flash !== null): ?>
-    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
 <?php endif; ?>
 
 <p><a href="/vehicules/nouveau">Ajouter un véhicule</a></p>
 <?php if ($vehicules === []): ?>
-    <p>Aucun véhicule n'est enregistré pour le moment.</p>
+    <p role="status">Aucun véhicule n'est enregistré pour le moment. Utilisez « Ajouter un véhicule » pour commencer.</p>
 <?php else: ?>
     <div class="table-wrap">
         <table>

@@ -2,7 +2,7 @@
 <p>La création des comptes est réservée à l’administrateur.</p>
 
 <?php if ($flash !== null): ?>
-    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
 <?php endif; ?>
 
 <?php if (isset($_GET['created'])): ?>
@@ -48,7 +48,7 @@
 <section aria-labelledby="users-list-title">
     <h2 id="users-list-title">Comptes existants</h2>
     <?php if ($users === []): ?>
-        <p>Aucun compte enregistré.</p>
+        <p role="status">Aucun compte enregistré. Utilisez le formulaire ci-dessus pour créer un compte.</p>
     <?php else: ?>
         <div class="table-wrap">
             <table>

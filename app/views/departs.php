@@ -2,7 +2,7 @@
 <p>Recherchez et triez les départs programmés, annulés ou terminés.</p>
 
 <?php if ($flash !== null): ?>
-    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+    <p class="<?= $flash['type'] === 'error' ? 'error' : 'success' ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
 <?php endif; ?>
 
 <form action="/departs" method="get" data-debounce-search>
@@ -47,7 +47,7 @@
 </form>
 
 <?php if ($departs === []): ?>
-    <p>Aucun départ ne correspond à ces critères.</p>
+    <p role="status">Aucun départ ne correspond à ces critères. <a href="/departs">Effacer les filtres</a><?php if ($canManage): ?> ou <a href="/departs/nouveau">programmer un départ</a><?php endif; ?>.</p>
 <?php else: ?>
     <?php $currentUser = \App\Core\Auth::user(); ?>
     <div class="table-wrap">

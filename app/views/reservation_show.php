@@ -1,7 +1,7 @@
 <h1>Fiche réservation #<?= (int) $reservation['id'] ?></h1>
 
 <?php if ($flash !== null): ?>
-    <p class="<?= $flash['type'] === 'success' ? 'success' : 'error' ?>" role="status"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
+    <p class="<?= $flash['type'] === 'success' ? 'success' : 'error' ?>" role="<?= $flash['type'] === 'success' ? 'status' : 'alert' ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></p>
 <?php endif; ?>
 
 <section aria-labelledby="reservation-info-title">
@@ -68,4 +68,4 @@ $canCancel = $reservation['statut'] !== 'ANNULEE'
     </form>
 <?php endif; ?>
 
-<p class="actions-links"><a href="/reservations">Retour à la liste des réservations</a></p>
+<p class="actions-links"><a href="<?= htmlspecialchars(\App\Core\Navigation::listUrl('reservations', '/reservations'), ENT_QUOTES, 'UTF-8') ?>">Retour à la liste des réservations</a></p>

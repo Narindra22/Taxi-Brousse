@@ -4,10 +4,8 @@ $formAction = $isEdit ? '/departs/' . $departId . '/modifier' : '/departs/nouvea
 $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 ?>
 <h1><?= $isEdit ? 'Modifier un départ' : 'Créer un départ' ?></h1>
-<p><a href="/">Retour à l’espace voyageurs</a></p>
-
 <?php if ($flash !== null): ?>
-    <p class="success" role="status"><?= $escape($flash['message']) ?></p>
+    <p class="success" role="status">✓ <?= $escape($flash['message']) ?></p>
 <?php endif; ?>
 
 <form action="<?= $escape($formAction) ?>" method="post" data-loading>

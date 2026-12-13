@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\ListFilters;
+use App\Core\Navigation;
 use App\Models\Reservation;
 use App\Models\Trajet;
 use App\Models\Voyageur;
@@ -18,6 +19,7 @@ class ReservationController
 
     public static function index(): void
     {
+        Navigation::rememberList('reservations');
         if (!Auth::requireRoles(self::ROLES)) {
             return;
         }

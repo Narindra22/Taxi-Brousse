@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Navigation;
 use App\Core\Text;
 use App\Models\Vehicule;
 use Flight;
@@ -17,6 +18,7 @@ class VehiculeController
 
     public static function index(): void
     {
+        Navigation::rememberList('vehicules');
         if (!Auth::requireRoles(self::ROLES)) {
             return;
         }
@@ -76,7 +78,7 @@ class VehiculeController
         }
 
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été ajouté.'];
-        Flight::redirect('/vehicules');
+        Flight::redirect(Navigation::listUrl('vehicules', '/vehicules'));
     }
 
     public static function editForm(string $id): void
@@ -136,7 +138,7 @@ class VehiculeController
         }
 
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été modifié.'];
-        Flight::redirect('/vehicules');
+        Flight::redirect(Navigation::listUrl('vehicules', '/vehicules'));
     }
 
     public static function deactivate(string $id): void
@@ -150,7 +152,7 @@ class VehiculeController
             return;
         }
         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Le véhicule a été désactivé.'];
-        Flight::redirect('/vehicules');
+        Flight::redirect(Navigation::listUrl('vehicules', '/vehicules'));
     }
 
     public static function deletePermanently(string $id): void
@@ -178,7 +180,7 @@ class VehiculeController
             }
             $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ce véhicule est lié à des départs et ne peut pas être supprimé définitivement.'];
         }
-        Flight::redirect('/vehicules');
+        Flight::redirect(Navigation::listUrl('vehicules', '/vehicules'));
     }
 
     /** @return array{immatriculation:string,marque:string,modele:string,capacite:string,statut:string} */

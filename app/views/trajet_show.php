@@ -45,4 +45,4 @@
     <?php endif; ?>
 </section>
 
-<p class="actions-links"><a href="/trajets">Retour à la liste des trajets</a></p>
+<p class="actions-links"><a href="<?= htmlspecialchars(\App\Core\Navigation::listUrl('trajets', '/trajets'), ENT_QUOTES, 'UTF-8') ?>">Retour à la liste des trajets</a></p>
