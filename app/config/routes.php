@@ -7,7 +7,9 @@ use App\Controllers\TrajetController;
 use App\Controllers\DepartController;
 use App\Controllers\VehiculeController;
 use App\Controllers\ReservationController;
+use App\Controllers\DashboardController;
 
+Flight::route('GET /tableau-de-bord', [DashboardController::class, 'index']);
 Flight::route('GET /', [HomeController::class, 'index']);
 Flight::route('GET /voyageurs', [VoyageurController::class, 'index']);
 Flight::route('POST /voyageurs', [VoyageurController::class, 'store']);
